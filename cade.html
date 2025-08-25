@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>CADE — Red de Empresas</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070b12; --ink:#eafcff;
+    --pri:#00e1ff; --sec:#36e37a; --acc:#ff3b3f;
+    --glass: rgba(12,18,26,0.40); --stroke: rgba(255,255,255,0.18);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{height:100vh;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Orbitron',sans-serif}
+
+  /* Capas */
+  #backGlow, #network, #logos { position:fixed; inset:0; }
+  #backGlow{ z-index:0; pointer-events:none; filter: blur(36px); }
+  #network { z-index:1; pointer-events:none; }
+  #logos   { z-index:2; pointer-events:none; }
+
+  /* Decor malla neon al piso + blobs */
+  .blob{
+    position:fixed; width:42vmax; height:42vmax; border-radius:50%;
+    background: radial-gradient(circle at 30% 30%, rgba(0,225,255,.35), transparent 60%),
+                radial-gradient(circle at 70% 70%, rgba(54,227,122,.25), transparent 60%),
+                radial-gradient(closest-side, rgba(0,0,0,.0), rgba(0,0,0,.5));
+    opacity:.45; filter: blur(30px); mix-blend-mode:screen; pointer-events:none;
+    animation: float 22s ease-in-out infinite alternate;
+  }
+  .b2{left:60%;top:-8%;width:46vmax;height:46vmax;animation-duration:26s}
+  .b3{left:-8%;top:40%;width:38vmax;height:38vmax;animation-duration:28s}
+  @keyframes float{from{transform:translate(0,0)}to{transform:translate(6vw,-5vh)}}
+
+  #floor{
+    position:fixed; left:-10vw; bottom:-34vh; width:140vw; height:90vh; z-index:0;
+    transform: perspective(900px) rotateX(62deg);
+    background:
+      linear-gradient(to bottom, rgba(0,0,0,0) 0%, var(--bg) 75%),
+      repeating-linear-gradient(#0c2030 0 2px, transparent 2px 60px),
+      repeating-linear-gradient(90deg, #0c2030 0 2px, transparent 2px 60px);
+  }
+  #floor::after{
+    content:""; position:absolute; inset:0;
+    background:
+      radial-gradient(1600px 600px at 50% 0%, rgba(0,225,255,.18), transparent 60%),
+      linear-gradient(to bottom, transparent 0%, rgba(0,225,255,.10) 100%);
+    mix-blend-mode:screen; animation: pulse 3.6s ease-in-out infinite alternate;
+  }
+  @keyframes pulse{from{opacity:.4}to{opacity:.8}}
+
+  /* Título CADE */
+  #title{
+    position:fixed; top:14px; left:50%; transform:translateX(-50%); z-index:3;
+    letter-spacing:3px; text-transform:uppercase; font-weight:700;
+    font-size:clamp(22px,3.6vw,44px);
+    background:linear-gradient(90deg,var(--pri),#fff 30%,var(--acc) 70%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    text-shadow:0 0 24px rgba(0,225,255,.35);
+    animation:flicker 1.6s infinite alternate;
+  }
+  @keyframes flicker{from{opacity:.96}to{opacity:.8}}
+
+  /* Tarjeta mini de instrucciones (se oculta automáticamente) */
+  #hint{
+    position:fixed; top:64px; left:50%; transform:translateX(-50%);
+    z-index:3; padding:8px 12px; border-radius:12px;
+    background:var(--glass); border:1px solid var(--stroke);
+    backdrop-filter: blur(8px); color:#bdfaff; font-size:12px; letter-spacing:1px;
+    animation: fadeout 10s forwards;
+  }
+  @keyframes fadeout{0%{opacity:1}80%{opacity:1}100%{opacity:0;visibility:hidden}}
+
+  /* Ticker conceptos */
+  #ticker{position:fixed; bottom:10px; left:0; width:100%; z-index:3; overflow:hidden; pointer-events:none}
+  #ticker .track{
+    display:inline-block; white-space:nowrap; animation:marquee 22s linear infinite;
+    color:#a8f6ff; text-shadow:0 0 10px rgba(0,225,255,.3); font-size:clamp(11px,1.4vw,16px)
+  }
+  @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+  /* Botón mutear música (opcional) */
+  #muteBtn{
+    position:fixed; right:14px; bottom:14px; z-index:4;
+    background:var(--glass); border:1px solid var(--stroke); color:#bdfaff;
+    border-radius:10px; padding:8px 12px; cursor:pointer; font-weight:700; letter-spacing:1px;
+    backdrop-filter: blur(8px);
+  }
+  #muteBtn:hover{box-shadow:0 0 16px rgba(0,225,255,.3) inset}
+</style>
+</head>
+<body>
+  <!-- Decor -->
+  <div class="blob b1" style="left:-6%; top:-12%"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div id="floor"></div>
+
+  <!-- Capas canvas -->
+  <canvas id="backGlow"></canvas>
+  <canvas id="network"></canvas>
+  <canvas id="logos"></canvas>
+
+  <!-- UI -->
+  <div id="title">CADE</div>
+
+
+  <div id="ticker">
+    <div class="track">
+      &nbsp;• Innovación • Alianzas • Empleo • Emprendimiento • Responsabilidad Social • Exportaciones • Sustentabilidad • Transformación Digital • Liderazgo • Inversión • Competitividad • Innovación • Alianzas • Empleo • Emprendimiento • Responsabilidad Social • Exportaciones • Sustentabilidad • Transformación Digital • Liderazgo • Inversión • Competitividad
+    </div>
+  </div>
+
+  <button id="muteBtn">🔊 ON</button>
+
+  <!-- Música (puedes borrar si no la usas) -->
+  <audio id="bgm" autoplay loop>
+    <source src="https://cdn.pixabay.com/audio/2022/10/24/audio_8e7ffb349c.mp3" type="audio/mpeg">
+  </audio>
+
+<script>
+/* ============ CONFIG ============ */
+const LOGO_DIR   = './logosEmpresas/'; // carpeta con los logos
+const LOGOS_JSON = './logos.json';     // archivo con ["empresa1.png", ...]
+const SPAWN_MS   = 900;                // cada cuánto aparece un logo
+const TARGET_SZ  = 76;                 // tamaño final aprox. de cada logo (px)
+const MAX_KNN    = 3;                  // conexiones por logo nuevo
+const GRID_COLS  = 9;                  // columnas de la malla
+const ELEVATE_Y0 = 0.90;               // punto de aparición (porcentaje de altura; 0.90 ~ parte baja)
+const SPAWN_SCALE= 1.8;                // escala inicial (grande)
+const SETTLE_SCALE = 1.0;              // escala final (1 = TARGET_SZ)
+
+/* ============ CAPAS CANVAS ============ */
+const glow   = document.getElementById('backGlow');
+const net    = document.getElementById('network');
+const logos  = document.getElementById('logos');
+let W = glow.width = net.width = logos.width = innerWidth;
+let H = glow.height = net.height = logos.height = innerHeight;
+const gctx = glow.getContext('2d');
+const nctx = net.getContext('2d');
+const lctx = logos.getContext('2d');
+lctx.imageSmoothingQuality = 'high';
+
+/* Resize */
+addEventListener('resize', () => {
+  W = glow.width = net.width = logos.width = innerWidth;
+  H = glow.height = net.height = logos.height = innerHeight;
+  recomputeSlots();
+});
+
+/* ============ CARGA DE LOGOS ============ */
+async function loadLogoList(){
+  try{
+    const res = await fetch(LOGOS_JSON, {cache:'no-store'});
+    if(!res.ok) throw 0;
+    const arr = await res.json();
+    if(!Array.isArray(arr) || !arr.length) throw 0;
+    return arr.map(f => LOGO_DIR + f);
+  }catch(e){
+    // Fallback de ejemplo: cambia por tus archivos reales.
+    return [
+      LOGO_DIR+'empresa1.png', LOGO_DIR+'empresa2.png',
+      LOGO_DIR+'empresa3.png', LOGO_DIR+'empresa4.png',
+      LOGO_DIR+'empresa5.png', LOGO_DIR+'empresa6.png',
+      LOGO_DIR+'empresa7.png', LOGO_DIR+'empresa8.png'
+    ];
+  }
+}
+
+function loadImages(paths){
+  return Promise.all(paths.map(src => new Promise(resolve=>{
+    const img = new Image();
+    img.onload = ()=> resolve({src, img, ok:true});
+    img.onerror= ()=> resolve({src, img:null, ok:false});
+    img.src = src + (src.includes('?')?'&':'?') + 'v=' + Date.now(); // evitar cache
+  })));
+}
+
+/* ============ MALLA: SLOTS HEXA ============ */
+let slots = [];
+function recomputeSlots(){
+  slots.length = 0;
+  const cols = Math.max(3, GRID_COLS);
+  const rows = Math.ceil( (logoItems.length || 36) / cols );
+  const padX = 110, padY = 100;
+  const usableW = Math.max(320, W - padX*2);
+  const usableH = Math.max(280, H - padY*2);
+  const dx = usableW/(cols-1);
+  const dy = Math.min(usableH/(rows-1 || 1), 120);
+
+  for(let r=0;r<rows;r++){
+    const offset = (r%2? dx/2 : 0);
+    for(let c=0;c<cols;c++){
+      const x = padX + offset + c*dx;
+      const y = padY + r*dy;
+      slots.push({x,y, taken:false});
+    }
+  }
+}
+
+/* ============ ESTADO ============ */
+let logoItems = []; // {img, x,y, tx,ty, s,t, scale0, scale1, alpha, state}
+let edges = [];     // {a,b, phase}
+let spawnIdx = 0;
+let placed = 0;
+
+/* ============ UTILS ============ */
+function easeOutCubic(t){ return 1- Math.pow(1-t,3); }
+function lerp(a,b,t){ return a + (b-a)*t; }
+function dist2(a,b){ const dx=a.x-b.x, dy=a.y-b.y; return dx*dx+dy*dy; }
+
+/* Placeholder cuando no carga imagen */
+function drawPlaceholder(ctx, x,y, size, name='?'){
+  const r = size/2;
+  ctx.save();
+  ctx.translate(x,y);
+  const grad = ctx.createRadialGradient(0,0, r*0.2, 0,0, r);
+  grad.addColorStop(0, 'rgba(0,225,255,.9)');
+  grad.addColorStop(1, 'rgba(0,225,255,.05)');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+
+  ctx.fillStyle = '#01222b';
+  ctx.beginPath(); ctx.arc(0,0,r*0.86,0,Math.PI*2); ctx.fill();
+
+  ctx.fillStyle = '#9ee8ff';
+  ctx.font = `${Math.floor(size*0.32)}px Orbitron, sans-serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const label = name.replace(/^.*[\\/]/,'').split('.')[0].slice(0,3).toUpperCase();
+  ctx.fillText(label, 0, 2);
+  ctx.restore();
+}
+
+/* ============ SPAWN SECUENCIAL ============ */
+function nextFreeSlot(){
+  for(const s of slots) if(!s.taken) { s.taken=true; return s; }
+  // si no hay libres, añadimos otra fila:
+  const cols = GRID_COLS;
+  const padX = 110, padY = 100;
+  const r = Math.ceil(slots.length/cols);
+  const usableW = Math.max(320, W - padX*2);
+  const dx = usableW/(cols-1);
+  const dy = Math.min( (H - padY*2)/(r), 120);
+  const offset = (r%2? dx/2 : 0);
+  for(let c=0;c<cols;c++){
+    const x = padX + offset + c*dx;
+    const y = padY + r*dy;
+    slots.push({x,y, taken:false});
+  }
+  return nextFreeSlot();
+}
+
+function addEdgesFor(idx){
+  // conectar con vecinos más cercanos (MAX_KNN)
+  const me = logoItems[idx];
+  const candidates = [];
+  for(let j=0;j<logoItems.length;j++){
+    if(j===idx) continue;
+    const other = logoItems[j]; if(other.state!=='settled') continue;
+    candidates.push({j, d: dist2(me, other)});
+  }
+  candidates.sort((a,b)=>a.d-b.d);
+  const k = Math.min(MAX_KNN, candidates.length);
+  for(let i=0;i<k;i++){
+    const j = candidates[i].j;
+    // evitar duplicados
+    if(!edges.some(e => (e.a===idx && e.b===j) || (e.a===j && e.b===idx))){
+      edges.push({a:idx, b:j, phase: Math.random()*Math.PI*2});
+    }
+  }
+}
+
+function spawnOne(){
+  if(spawnIdx >= logoItems.length) return;
+  const item = logoItems[spawnIdx];
+  const slot = nextFreeSlot();
+  const startX = W/2;
+  const startY = H*ELEVATE_Y0*1.05;
+  const tNow = performance.now();
+
+  Object.assign(item, {
+    x:startX, y:startY,
+    tx:slot.x, ty:slot.y,
+    s: tNow, t: tNow + 1600, // duración de animación
+    scale0: SPAWN_SCALE, scale1: SETTLE_SCALE,
+    alpha: 0, state:'spawning'
+  });
+
+  // siguiente
+  spawnIdx++;
+  setTimeout(spawnOne, SPAWN_MS);
+}
+
+/* ============ RENDER ============ */
+function drawNetwork(){
+  nctx.clearRect(0,0,W,H);
+  gctx.clearRect(0,0,W,H);
+
+  // glow de conexiones
+  gctx.save();
+  gctx.globalCompositeOperation = 'lighter';
+  for(const e of edges){
+    const A = logoItems[e.a], B = logoItems[e.b];
+    if(!A || !B) continue;
+    const grad = gctx.createLinearGradient(A.x,A.y,B.x,B.y);
+    grad.addColorStop(0,'rgba(0,225,255,.08)');
+    grad.addColorStop(1,'rgba(54,227,122,.08)');
+    gctx.strokeStyle = grad; gctx.lineWidth = 10;
+    gctx.beginPath(); gctx.moveTo(A.x,A.y); gctx.lineTo(B.x,B.y); gctx.stroke();
+  }
+  gctx.restore();
+
+  // líneas finas + “data bullets”
+  const t = performance.now()/1000;
+  for(const e of edges){
+    const A = logoItems[e.a], B = logoItems[e.b];
+    const dx = B.x-A.x, dy=B.y-A.y; const d = Math.hypot(dx,dy);
+    const nx = dx/d, ny=dy/d;
+
+    const alpha = 0.35 + 0.25*Math.sin(t*2.2 + e.phase);
+    nctx.strokeStyle = `rgba(0,225,255,${alpha})`;
+    nctx.lineWidth = 1.5;
+    nctx.beginPath(); nctx.moveTo(A.x,A.y); nctx.lineTo(B.x,B.y); nctx.stroke();
+
+    // bullet viajando
+    const prog = ( (t*0.35 + e.phase) % 1 + 1 ) % 1;
+    const px = A.x + dx*prog, py = A.y + dy*prog;
+    nctx.fillStyle = 'rgba(255,255,255,.9)';
+    nctx.beginPath(); nctx.arc(px,py,1.6,0,Math.PI*2); nctx.fill();
+  }
+}
+
+function drawLogos(){
+  lctx.clearRect(0,0,W,H);
+  for(const it of logoItems){
+    let sc = SETTLE_SCALE, a = 1, x=it.x, y=it.y;
+    if(it.state==='spawning'){
+      const now = performance.now();
+      const p = Math.min(1, (now-it.s)/(it.t-it.s));
+      const e = easeOutCubic(p);
+      x = it.x = lerp(it.x, it.tx, e);
+      y = it.y = lerp(it.y, it.ty, e*1.02);
+      sc = lerp(it.scale0, it.scale1, e);
+      a  = it.alpha = Math.min(1, a + 0.05);
+      if(p>=1){
+        it.state='settled';
+        addEdgesFor( logoItems.indexOf(it) );
+      }
+    }
+    const size = TARGET_SZ*sc;
+    lctx.save();
+    lctx.globalAlpha = a;
+    if(it.img){
+      // dibujar centrado
+      const ratio = Math.max(it.img.width, it.img.height);
+      const sx = (it.img.width - ratio)/2;
+      const sy = (it.img.height- ratio)/2;
+      lctx.drawImage(it.img, sx, sy, ratio, ratio, x-size/2, y-size/2, size, size);
+    }else{
+      drawPlaceholder(lctx, x, y, size, it.src);
+    }
+    lctx.restore();
+  }
+}
+
+/* ============ LOOP ============ */
+function loop(){
+  drawNetwork();
+  drawLogos();
+  requestAnimationFrame(loop);
+}
+
+/* ============ INICIO ============ */
+let audio = document.getElementById('bgm');
+const muteBtn = document.getElementById('muteBtn');
+muteBtn.onclick = ()=>{
+  audio.muted = !audio.muted;
+  muteBtn.textContent = audio.muted ? '🔇 OFF' : '🔊 ON';
+};
+
+(async function start(){
+  const list = await loadLogoList();
+  const imgs = await loadImages(list);
+  logoItems = imgs.map( (r)=>({
+    src:r.src, img:r.img, x:W/2, y:H*ELEVATE_Y0, tx:W/2, ty:H/2,
+    s:0,t:0, scale0:SPAWN_SCALE, scale1:SETTLE_SCALE, alpha:0, state:'idle'
+  }));
+  recomputeSlots();
+  spawnOne();
+  loop();
+})();
+</script>
+
+<!-- ================== AYUDA: generar logos.json ==================
+Guarda esto como "make-logos-json.js" (Node) y ejecútalo con: node make-logos-json.js
+Crea un logos.json con todos los archivos de ./logosEmpresas/
+---------------------------------------------------------------
+const fs = require('fs');
+const path = require('path');
+const dir = './logosEmpresas';
+const exts = new Set(['.png','.jpg','.jpeg','.webp','.svg']);
+const files = fs.readdirSync(dir).filter(f=>exts.has(path.extname(f).toLowerCase()));
+fs.writeFileSync('./logos.json', JSON.stringify(files, null, 2));
+console.log('logos.json creado con', files.length, 'elementos');
+----------------------------------------------------------------
+
+O versión Python:
+---------------------------------------------------------------
+import os, json
+exts={'.png','.jpg','.jpeg','.webp','.svg'}
+files=[f for f in os.listdir('./logosEmpresas') if os.path.splitext(f)[1].lower() in exts]
+with open('logos.json','w',encoding='utf8') as f: json.dump(files,f,ensure_ascii=False,indent=2)
+print('logos.json creado con', len(files), 'elementos')
+---------------------------------------------------------------- -->
+</body>
+</html>

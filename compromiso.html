@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=divice-width, initial-scale=1.0">
+  <title>Juramento de la Especialidad</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      overflow: hidden;
+      color: #ffe81f;
+      font-family: 'Orbitron', 'Arial Black', Arial, sans-serif;
+      letter-spacing: 1.5px;
+    }
+    .star-wars {
+      position: fixed;
+      left: 0; bottom: 0;
+      width: 100vw;
+      height: 100vh;
+      perspective: 400px;
+      overflow: hidden;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 1;
+    }
+    .crawl {
+      font-size: 3.3em;
+      width: 80vw;
+      max-width: 700px;
+      min-width: 400px;
+      text-align: justify;
+      transform-origin: 50% 100%;
+      animation: crawl 200s linear forwards;
+      margin: 0 auto;
+      z-index: 2;
+    }
+    @keyframes crawl {
+      0% {
+        transform: rotateX(18deg) translateZ(0) translateY(720vh);
+        opacity: 1;
+      }
+      90% {
+        opacity: 1;
+      }
+      100% {
+        transform: rotateX(22deg) translateZ(-400px) translateY(-320vh);
+        opacity: 0;
+      }
+    }
+    .titulo-crawl {
+      text-align: center;
+      font-size: 1.2em;
+      margin-bottom: 1em;
+      font-weight: bold;
+      letter-spacing: 4px;
+      text-shadow: 0 0 16px #ffe81f, 0 0 32px #000;
+    }
+    .stars {
+      position: fixed;
+      width: 100vw;
+      height: 100vh;
+      left: 0; top: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .karaoke-on {
+      color: #57d9ff;
+      /* Solo color azul, sin efectos extra */
+    }
+    /* LOGOS FIJOS GRANDES */
+    .logo-admin, .logo-prog {
+      position: fixed;
+      top: 32px;
+      width: 140px;
+      height: 140px;
+      object-fit: contain;
+      background: rgba(0,0,0,0.72);
+      border-radius: 18px;
+      box-shadow: 0 0 18px #fff8, 0 0 32px #00ffcc33;
+      padding: 10px 10px;
+      z-index: 20;
+    }
+    .logo-admin { left: 32px;}
+    .logo-prog  { right: 32px;}
+    /* Logo central animado (Kronos en anima.html) */
+    #logo-central-animado {
+      position: fixed;
+      left: 50%;
+      top: 110px;
+      transform: translate(-50%, 0);
+      z-index: 30;
+      width: 430px;
+      height: 430px;
+      pointer-events: none;
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      animation: crawl-kronos 45s linear forwards;
+      animation-delay: 10s;
+      opacity: 1;
+      transition: opacity 1s;
+    }
+    @keyframes crawl-kronos {
+      0% {
+        transform: translateX(-50%) rotateX(0deg) translateY(0);
+        opacity: 1;
+      }
+      15% {
+        transform: translateX(-50%) rotateX(0deg) translateY(0);
+        opacity: 1;
+      }
+      100% {
+        transform: translateX(-50%) rotateX(22deg) translateY(-320vh);
+        opacity: 0;
+      }
+    }
+    /* Kronos final grande */
+    #logo-kronos-final {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 100;
+      width: 950px;
+      height: 950px;
+      display: none;
+      pointer-events: none;
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+      transition: opacity 1s;
+      opacity: 0;
+    }
+    #logo-kronos-final.visible {
+      display: block;
+      opacity: 1;
+    }
+    @media (max-width: 900px) {
+      .crawl { font-size: 1.1em; width: 90vw; max-width: 98vw; min-width: 80px;}
+      #logo-central-animado { width: 110px; height: 110px; top: 16vw;}
+      #logo-kronos-final { width: 95vw; height: 95vw; min-width: 110px; min-height: 110px; }
+      .logo-admin, .logo-prog { width: 50vw; max-width: 110px; height: auto; padding: 2vw;}
+    }
+  </style>
+</head>
+<body>
+  <img class="logo-admin" src="logos/ADMINISTRACION-3D.png" alt="Logo Administración">
+  <img class="logo-prog" src="logos/PROGRAMACION-3D.png" alt="Logo Programación">
+  <iframe id="logo-central-animado" src="anima.html" allowtransparency="true"></iframe>
+  <iframe id="logo-kronos-final" src="anima.html" allowtransparency="true"></iframe>
+  <canvas class="stars"></canvas>
+  <div class="star-wars">
+    <div class="crawl" id="crawl-text">
+      <div style="height: 20vh;"></div>
+      <div class="titulo-crawl">Juramento de Ingreso a la Educación Técnico Profesional</div>
+      <p id="juramento-text">
+        "En este día trascendental, al iniciar mi camino en la Educación Técnico Profesional en el Liceo Bicentenario Kronos, me comprometo a abrazar el conocimiento y la práctica con dedicación inquebrantable. Juro cultivar el respeto por cada persona, por las ideas diversas y por el entorno que me rodea.<br><br>
+        Prometo que la colaboración será mi brújula, reconociendo que los mayores logros se alcanzan en equipo, compartiendo saberes y apoyándonos en cada desafío. Me esforzaré por desarrollar la empatía, para comprender las necesidades de otros y para aplicar mis habilidades no solo con destreza, sino también con sensibilidad y un profundo sentido humano.<br><br>
+        Asumo la responsabilidad del cuidado meticuloso de los elementos tecnológicos y herramientas que la modernidad pone en mis manos, comprendiendo que son extensiones de mi capacidad y medios para innovar y servir a la sociedad. Pondré mi máximo esfuerzo en cumplir con excelencia el perfil de egreso de mi especialidad, adquiriendo las competencias técnicas y humanas que me permitirán contribuir al desarrollo de mi comunidad y de mi país.<br><br>
+        Que los valores inherentes a la Educación Técnico Profesional —la ética, la precisión, la innovación, la perseverancia y la responsabilidad social— guíen cada una de mis acciones, forjando en mí un profesional íntegro y un ciudadano comprometido con la prosperidad y el bienestar colectivo."
+      </p>
+    </div>
+  </div>
+  <script>
+    // Efecto karaoke palabra por palabra
+    window.addEventListener('DOMContentLoaded', function() {
+      const DURACION = 200; // segundos
+      const juramento = document.getElementById('juramento-text');
+
+      // 1. Transformar a spans palabra por palabra
+      let original = juramento.innerHTML.replace(/<br\s*\/?>/gi, '[[BR]]');
+      let karaokeHTML = "";
+      let palabras = original.split(/(\s+|(\[\[BR\]\]))/); // incluye espacios y saltos de línea
+      palabras.forEach(function(word) {
+        if (word === "[[BR]]") {
+          karaokeHTML += "<br>";
+        } else if (word.trim() === "") {
+          karaokeHTML += word; // mantiene espacios
+        } else {
+          karaokeHTML += `<span>${word}</span>`;
+        }
+      });
+      juramento.innerHTML = karaokeHTML;
+
+      // 2. Efecto karaoke sincronizado con la animación
+      const spans = juramento.querySelectorAll('span');
+      const total = spans.length;
+      let current = 0;
+      let interval = Math.floor((DURACION * 1000) / total); // tiempo por palabra
+
+      function karaokeStep() {
+        if(current < spans.length) {
+          spans[current].classList.add('karaoke-on');
+          current++;
+          setTimeout(karaokeStep, interval);
+        }
+      }
+      karaokeStep();
+    });
+
+    // Estrellas fondo
+    const canvas = document.querySelector('.stars');
+    const ctx = canvas.getContext('2d');
+    function resizeStars() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    function drawStars() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for(let i = 0; i < 140; i++) {
+        ctx.fillStyle = 'white';
+        ctx.globalAlpha = Math.random();
+        ctx.beginPath();
+        ctx.arc(
+          Math.random() * canvas.width,
+          Math.random() * canvas.height,
+          Math.random() * 1.6,
+          0, 2 * Math.PI
+        );
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    resizeStars();
+    drawStars();
+    window.addEventListener('resize', ()=>{
+      resizeStars();
+      drawStars();
+    });
+
+    // Animaciones logos centrales (igual que ya tienes)
+    function restartCrawl() {
+      window.scrollTo(0, 0);
+      var crawl = document.getElementById('crawl-text');
+      if (crawl) {
+        crawl.style.animation = 'none';
+        void crawl.offsetWidth;
+        crawl.style.animation = '';
+        crawl.style.animation = 'crawl 200s linear forwards';
+      }
+      var logoCentral = document.getElementById('logo-central-animado');
+      if (logoCentral) {
+        logoCentral.style.animation = 'none';
+        void logoCentral.offsetWidth;
+        logoCentral.style.animation = '';
+        logoCentral.style.animation = 'crawl-kronos 45s linear forwards';
+        logoCentral.style.animationDelay = '180s';
+      }
+      var logoFinal = document.getElementById('logo-kronos-final');
+      if (logoFinal) {
+        logoFinal.classList.remove('visible');
+      }
+    }
+    window.addEventListener('DOMContentLoaded', restartCrawl);
+    window.addEventListener('pageshow', restartCrawl);
+
+    setTimeout(function() {
+      var logoCentral = document.getElementById('logo-central-animado');
+      var logoFinal = document.getElementById('logo-kronos-final');
+      if (logoCentral) logoCentral.style.opacity = "0";
+      if (logoFinal) logoFinal.classList.add('visible');
+    }, 200000); // 200 segundos
+  </script>
+</body>
+</html>

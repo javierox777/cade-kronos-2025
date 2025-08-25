@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Átomo KRONOS - Animación 3D</title>
+  <style>
+    html, body {
+      background: transparent !important;
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      overflow: hidden;
+    }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      min-width: 100vw;
+      background: transparent !important;
+    }
+    .atom-container {
+      position: relative;
+      width: 430px; height: 430px;
+      background: transparent !important;
+    }
+    .nucleus {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      z-index: 3;
+      width: 140px; height: 140px;
+      filter: drop-shadow(0 0 24px #bbb);
+      animation: spin-nucleus 12s linear infinite;
+    }
+    @keyframes spin-nucleus {
+      0% { filter: drop-shadow(0 0 24px #bbb);}
+      50% { filter: drop-shadow(0 0 36px #77b);}
+      100% { filter: drop-shadow(0 0 24px #bbb);}
+    }
+    .orbital, .orbital2 {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 350px; height: 350px;
+      margin-left: -175px; margin-top: -175px;
+      pointer-events: none;
+      z-index: 5;
+      animation: orbit1 7s linear infinite;
+      transform-origin: 50% 50%;
+    }
+    .orbital2 {
+      width: 255px; height: 255px;
+      margin-left: -127.5px; margin-top: -127.5px;
+      animation: orbit2 8.8s linear infinite reverse;
+    }
+    @keyframes orbit1 { 100% { transform: rotate(360deg);} }
+    @keyframes orbit2 { 100% { transform: rotate(-360deg);} }
+    .electron-img {
+      position: absolute;
+      left: 50%; top: 0;
+      transform: translateX(-50%);
+      width: 80px; height: 80px;
+      filter: drop-shadow(0 0 8px #66b);
+      pointer-events: auto;
+    }
+    .electron2-img {
+      width: 70px; height: 70px;
+      filter: drop-shadow(0 0 8px #ffa);
+    }
+    .svg-orbit {
+      position: absolute;
+      left: 0; top: 0;
+      width: 430px; height: 430px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .orbit-svg-group {
+      transform-origin: 50% 50%;
+      animation: rot-svg 12s linear infinite;
+    }
+    .orbit-svg-group.ang30 { animation-delay: -3s; }
+    .orbit-svg-group.ang60 { animation-delay: -6s; }
+    .orbit-svg-group.ang120 { animation-delay: -9s; }
+    @keyframes rot-svg { 100% { transform: rotate(360deg);} }
+  </style>
+</head>
+<body>
+  <div class="atom-container">
+    <!-- SVG ÓRBITAS "líneas atómicas" -->
+    <svg class="svg-orbit" viewBox="0 0 430 430">
+      <g class="orbit-svg-group ang0">
+        <ellipse cx="215" cy="215" rx="170" ry="70" fill="none" stroke="#aad3fa" stroke-width="2.1" opacity="0.55"/>
+      </g>
+      <g class="orbit-svg-group ang30">
+        <ellipse cx="215" cy="215" rx="170" ry="70" fill="none" stroke="#98ffba" stroke-width="2.1" opacity="0.42"/>
+      </g>
+      <g class="orbit-svg-group ang60">
+        <ellipse cx="215" cy="215" rx="170" ry="70" fill="none" stroke="#ffd76e" stroke-width="2.1" opacity="0.45"/>
+      </g>
+      <g class="orbit-svg-group ang120">
+        <ellipse cx="215" cy="215" rx="170" ry="70" fill="none" stroke="#b1a1f7" stroke-width="2.1" opacity="0.4"/>
+      </g>
+    </svg>
+    <svg class="svg-orbit" viewBox="0 0 430 430">
+      <g class="orbit-svg-group ang0">
+        <ellipse cx="215" cy="215" rx="170" ry="70" fill="none" stroke="#aad3fa" stroke-width="2.1" opacity="0.55"/>
+      </g>
+      <g class="orbit-svg-group ang30">
+        <ellipse cx="215" cy="215" rx="170" ry="70" fill="none" stroke="#98ffba" stroke-width="2.1" opacity="0.42"/>
+      </g>
+      <g class="orbit-svg-group ang60">
+        <ellipse cx="215" cy="215" rx="170" ry="70" fill="none" stroke="#ffd76e" stroke-width="2.1" opacity="0.45"/>
+      </g>
+      <g class="orbit-svg-group ang120">
+        <ellipse cx="215" cy="215" rx="170" ry="70" fill="none" stroke="#b1a1f7" stroke-width="2.1" opacity="0.4"/>
+      </g>
+    </svg>
+    <!-- Núcleo Kronos -->
+    <img class="nucleus" src="./logos/KRONOS-3D.png" alt="KRONOS" />
+    <!-- Órbita 1: Programación -->
+    <div class="orbital">
+      <img class="electron-img" src="./logos/PROGRAMACION-3D.png" alt="Programación" />
+    </div>
+    <!-- Órbita 2: Administración -->
+    <div class="orbital orbital2">
+      <img class="electron-img" src="./logos/PROGRAMACION-3D.png" alt="Programación" />
+    </div>
+    <div class="orbital orbital2">
+      <img class="electron-img" src="./logos/PROGRAMACION-3D.png" alt="Programación" />
+    </div>
+  </div>
+</body>
+</html>

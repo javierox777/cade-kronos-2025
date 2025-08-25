@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Administración de Empresas – Fondo Interactivo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --pri:#00e1ff; --sec:#36e37a; --acc:#ff3b3f; --ink:#eafcff;
+      --glass: rgba(12,18,26,0.45);
+      --stroke: rgba(255,255,255,0.18);
+    }
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{
+      height:100vh; overflow:hidden; font-family:'Orbitron',sans-serif; color:var(--ink);
+      background:#070b12;
+    }
+
+    /* ===== LAYERS ===== */
+    #particles{position:fixed;inset:0;z-index:0}
+    #mesh{position:fixed;inset:-10%;z-index:1;filter:blur(40px);pointer-events:none}
+    .blob{
+      position:absolute; width:40vmax; height:40vmax; border-radius:50%;
+      background: conic-gradient(from 90deg, #002c46, #004e7a, #00364f, #001b2a);
+      opacity:.55; animation: blobMove 18s ease-in-out infinite alternate;
+    }
+    .blob.b2{left:60%;top:10%; width:46vmax;height:46vmax;opacity:.45; animation-duration:22s}
+    .blob.b3{left:-10%;top:50%; width:38vmax;height:38vmax;opacity:.4; animation-duration:26s}
+    @keyframes blobMove{
+      from{transform:translate(0,0) rotate(0deg)}
+      to{transform:translate(6vw,-6vh) rotate(30deg)}
+    }
+
+    /* Neon grid floor */
+    #grid{
+      position:fixed; bottom:-30vh; left:-10vw; width:140vw; height:90vh; z-index:2;
+      background:
+        linear-gradient(to bottom, rgba(0,0,0,0) 0%, #070b12 70%),
+        repeating-linear-gradient(#0c2030 0 2px, transparent 2px 60px),
+        repeating-linear-gradient(90deg, #0c2030 0 2px, transparent 2px 60px);
+      transform: perspective(800px) rotateX(60deg);
+      box-shadow: 0 -120px 200px #070b12 inset;
+    }
+    #grid::after{
+      /* glow de líneas */
+      content:""; position:absolute; inset:0;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(0,225,255,.28), transparent 50%),
+        linear-gradient(to bottom, transparent 0%, rgba(0,225,255,.08) 100%);
+      mix-blend-mode:screen; pointer-events:none;
+      animation: gridGlow 3.6s ease-in-out infinite alternate;
+    }
+    @keyframes gridGlow{from{opacity:.45} to{opacity:.8}}
+
+    /* Vignetting */
+    #overlay{
+      position:fixed; inset:0; z-index:3; pointer-events:none;
+      background:
+        radial-gradient(1100px 600px at 50% 0%, rgba(0,225,255,.08), transparent 60%),
+        radial-gradient(1100px 500px at 50% 90%, rgba(54,227,122,.10), transparent 70%),
+        radial-gradient(circle at 50% 50%, transparent 0%, rgba(0,0,0,.35) 70%, rgba(0,0,0,.7) 100%);
+    }
+
+    /* Title */
+    #titulo{
+      position:fixed; top:12px; left:50%; transform:translateX(-50%);
+      z-index:6; letter-spacing:2px; text-transform:uppercase;
+      font-size:clamp(60px,7vw,40px); font-weight:700;
+      background:linear-gradient(90deg,var(--pri),#fff 30%,var(--acc) 70%); 
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      text-shadow:0 0 24px rgba(0,225,255,.35);
+      animation:flicker 1.6s infinite alternate;
+    }
+    @keyframes flicker{from{opacity:.95} to{opacity:.75}}
+
+    /* Logos */
+    #logo-adm{
+      position:fixed; top:18px; left:18px; z-index:10;
+      background:rgba(0,0,0,.6); padding:4px 8px; border-radius:12px;
+      box-shadow:0 0 12px var(--acc);
+      pointer-events:none;
+    }
+    #logo-adm img{height:140px}
+
+    .iframe-corner{
+      position:fixed; right:30px; top:30px; z-index:10; width:430px; height:430px; pointer-events:none;
+    }
+    .iframe-corner iframe{width:100%;height:100%;border:none;background:transparent;pointer-events:none}
+
+    /* ===== HUB ===== */
+    #hub{
+      position:fixed; z-index:8; left:50%; top:52%; transform:translate(-50%,-50%);
+      width:min(1100px,90vw);
+      display:grid; grid-template-columns: 1.2fr 1fr 1fr; grid-template-rows:auto auto; gap:16px;
+      filter: drop-shadow(0 0 20px rgba(0,225,255,.25));
+      transition: transform .2s ease;
+    }
+    .card{
+      background: var(--glass);
+      border:1px solid var(--stroke);
+      border-radius:18px; padding:14px 16px; position:relative; overflow:hidden;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 30px rgba(0,0,0,.35), inset 0 0 40px rgba(255,255,255,.04);
+    }
+    .card h3{font-size:14px; letter-spacing:1.5px; color:#b8f4ff; opacity:.9}
+    .kpis{display:grid; grid-template-columns: repeat(3,1fr); gap:12px; margin-top:8px}
+    .kpi{
+      background:rgba(255,255,255,.04); border:1px solid var(--stroke);
+      border-radius:14px; padding:10px 12px; text-align:center;
+    }
+    .kpi .val{font-size:clamp(18px,2.6vw,26px); font-weight:700}
+    .kpi .lbl{font-size:12px; opacity:.8}
+
+    /* layout areas */
+    .big{grid-column:1 / span 1; grid-row:1 / span 2}
+    .bars{grid-column:2; grid-row:1}
+    .line{grid-column:3; grid-row:1}
+    .term{grid-column:2 / span 2; grid-row:2}
+
+    /* charts canvases / svgs */
+    svg{display:block; width:100%; height:auto}
+    .term pre{
+      font-family:monospace; font-size:clamp(11px,1.5vw,14px); color:#9ee8ff;
+      margin:8px 0 0; white-space:pre-wrap; min-height:90px;
+    }
+
+    /* Ticker */
+    #ticker{position:fixed; bottom:10px; left:0; width:100%; z-index:9; overflow:hidden}
+    #ticker .track{
+      display:inline-block; white-space:nowrap; animation:marquee 22s linear infinite;
+      color:#a8f6ff; text-shadow:0 0 10px rgba(0,225,255,.3); font-size:clamp(11px,1.4vw,16px)
+    }
+    @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+    /* responsive tweaks */
+    @media (max-width: 980px){
+      #hub{grid-template-columns: 1fr; grid-template-rows:auto; gap:14px}
+      .big,.bars,.line,.term{grid-column:auto; grid-row:auto}
+    }
+  </style>
+</head>
+<body>
+  <!-- Partículas -->
+  <canvas id="particles"></canvas>
+
+  <!-- Blobs de color -->
+  <div id="mesh">
+    <div class="blob b1" style="left:-5%; top:-10%"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+
+  <!-- Grid piso -->
+  <div id="grid"></div>
+
+  <!-- Overlay / vignette -->
+  <div id="overlay"></div>
+
+  <!-- Título -->
+  <div id="titulo">Administración de Empresas</div>
+
+  <!-- Logo izquierda -->
+  <div id="logo-adm"><img src="./logos/ADMINISTRACION-3D.png" alt="Logo Administración"></div>
+
+  <!-- Cronos derecha -->
+  <div class="iframe-corner">
+    <iframe src="animaAdm.html" allowtransparency="true"></iframe>
+  </div>
+
+  <!-- HUB CENTRAL -->
+  <section id="hub">
+    <!-- Tarjeta grande con donut + KPIs -->
+    <div class="card big">
+      <h3>RESUMEN FINANCIERO</h3>
+      <svg viewBox="0 0 520 340">
+        <!-- Donut central -->
+        <g transform="translate(150,40)">
+          <circle cx="110" cy="110" r="95" fill="#0b1018"/>
+          <path id="donutA" d="" fill="url(#gGreen)"></path>
+          <path id="donutB" d="" fill="url(#gBlue)"></path>
+          <circle cx="110" cy="110" r="58" fill="#0a0f16"/>
+          <text id="donutTxt" x="110" y="115" text-anchor="middle" font-size="20" fill="#bdfaff">INGRESOS</text>
+        </g>
+        <!-- KPIs a la derecha -->
+        <g class="k-group" transform="translate(320,30)" font-family="Orbitron, monospace" fill="#bdfaff">
+          <text x="0" y="22" font-size="12">ROI</text>
+          <text id="kpi-roi" x="0" y="44" font-size="26" font-weight="700">--%</text>
+
+          <text x="0" y="92" font-size="12">EBITDA</text>
+          <text id="kpi-ebitda" x="0" y="114" font-size="26" font-weight="700">--%</text>
+
+          <text x="0" y="162" font-size="12">MARGEN</text>
+          <text id="kpi-margen" x="0" y="184" font-size="26" font-weight="700">--%</text>
+        </g>
+
+        <!-- Gradientes -->
+        <defs>
+          <linearGradient id="gGreen" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#36e37a"/><stop offset="100%" stop-color="#1aa45a"/>
+          </linearGradient>
+          <linearGradient id="gBlue" x1="1" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#00e1ff"/><stop offset="100%" stop-color="#007a99"/>
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <!-- KPIs pequeños debajo -->
+      <div class="kpis">
+        <div class="kpi"><div class="val" id="kpi-arpu">$ --</div><div class="lbl">ARPU</div></div>
+        <div class="kpi"><div class="val" id="kpi-churn">--%</div><div class="lbl">CHURN</div></div>
+        <div class="kpi"><div class="val" id="kpi-cac">$ --</div><div class="lbl">CAC</div></div>
+      </div>
+    </div>
+
+    <!-- Barras -->
+    <div class="card bars">
+      <h3>VENTAS POR ÁREA</h3>
+      <svg viewBox="0 0 480 220">
+        <g id="bars" transform="translate(40,10)"></g>
+      </svg>
+    </div>
+
+    <!-- Línea -->
+    <div class="card line">
+      <h3>FLUJO DE CAJA</h3>
+      <svg viewBox="0 0 480 220">
+        <defs>
+          <linearGradient id="lineFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="rgba(0,225,255,0.35)"/>
+            <stop offset="100%" stop-color="rgba(0,225,255,0.02)"/>
+          </linearGradient>
+        </defs>
+        <path id="cashArea" d="" fill="url(#lineFill)"></path>
+        <path id="cashLine" d="" fill="none" stroke="#00e1ff" stroke-width="2.5"></path>
+      </svg>
+    </div>
+
+    <!-- Terminal -->
+    <div class="card term">
+      <h3>TERMINAL</h3>
+      <pre id="terminal"></pre>
+    </div>
+  </section>
+
+  <!-- Ticker -->
+  <div id="ticker">
+    <div class="track">
+      &nbsp;• ROI • EBITDA • Flujo de Caja • Presupuesto • Balanced Scorecard • Costos Fijos • Costos Variables • Punto de Equilibrio • Liquidez • Apalancamiento • VAN • TIR • OKR • KPI • Forecast • Auditoría • Inventarios • Proveedores • Logística • Marketing Mix • Control de Gestión • ROI • EBITDA • Flujo de Caja • Presupuesto • Balanced Scorecard • Costos Fijos • Costos Variables • Punto de Equilibrio • Liquidez • Apalancamiento • VAN • TIR • OKR • KPI • Forecast • Auditoría • Inventarios • Proveedores • Logística • Marketing Mix • Control de Gestión
+    </div>
+  </div>
+
+  <!-- Música (opcional) -->
+  <audio autoplay loop>
+    <source src="https://cdn.pixabay.com/audio/2022/10/24/audio_8e7ffb349c.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    /* ========= Partículas con conexiones ========= */
+    const pCanvas = document.getElementById('particles');
+    const pCtx = pCanvas.getContext('2d');
+    let W = pCanvas.width = innerWidth;
+    let H = pCanvas.height = innerHeight;
+    const N = Math.min(90, Math.floor(W*H/18000));
+    const pts = Array.from({length:N}, ()=>({
+      x: Math.random()*W, y: Math.random()*H,
+      vx: (Math.random()-.5)*0.6, vy: (Math.random()-.5)*0.6
+    }));
+    function particles(){
+      pCtx.clearRect(0,0,W,H);
+      for(let i=0;i<N;i++){
+        const a=pts[i]; a.x+=a.vx; a.y+=a.vy;
+        if(a.x<0||a.x>W) a.vx*=-1; if(a.y<0||a.y>H) a.vy*=-1;
+        // puntos
+        pCtx.fillStyle='rgba(0,225,255,.85)';
+        pCtx.beginPath(); pCtx.arc(a.x,a.y,1.2,0,Math.PI*2); pCtx.fill();
+        // conexiones
+        for(let j=i+1;j<N;j++){
+          const b=pts[j]; const dx=a.x-b.x, dy=a.y-b.y; const d=Math.hypot(dx,dy);
+          if(d<110){
+            pCtx.strokeStyle='rgba(0,225,255,'+(0.08*(1-d/110))+')';
+            pCtx.lineWidth=1; pCtx.beginPath(); pCtx.moveTo(a.x,a.y); pCtx.lineTo(b.x,b.y); pCtx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(particles);
+    }
+    particles();
+    addEventListener('resize', ()=>{W=pCanvas.width=innerWidth; H=pCanvas.height=innerHeight;});
+
+    /* ========= HUB: Donut & KPIs ========= */
+    const donutA = document.getElementById('donutA');
+    const donutB = document.getElementById('donutB');
+    const donutTxt = document.getElementById('donutTxt');
+    const kpiR = document.getElementById('kpi-roi');
+    const kpiE = document.getElementById('kpi-ebitda');
+    const kpiM = document.getElementById('kpi-margen');
+    const arpuEl = document.getElementById('kpi-arpu');
+    const churnEl= document.getElementById('kpi-churn');
+    const cacEl  = document.getElementById('kpi-cac');
+
+    function polar(cx,cy,r,ang){ const t=(ang-90)*Math.PI/180; return {x:cx+r*Math.cos(t), y:cy+r*Math.sin(t)} }
+    function arcD(cx,cy,r,a1,a2){
+      const p1=polar(cx,cy,r,a2), p2=polar(cx,cy,r,a1);
+      const large=(a2-a1)<=180?0:1; 
+      return `M ${p1.x} ${p1.y} A ${r} ${r} 0 ${large} 0 ${p2.x} ${p2.y} L ${cx} ${cy} Z`;
+    }
+    function animateDonut(){
+      const t=Date.now()/1300;
+      const pct = 55 + Math.sin(t)*30; // 25..85
+      donutA.setAttribute('d', arcD(260,150,95,0,pct*3.6));
+      donutB.setAttribute('d', arcD(260,150,95,pct*3.6,360));
+      donutTxt.textContent = `INGRESOS ${pct.toFixed(0)}%`;
+      requestAnimationFrame(animateDonut);
+    }
+    animateDonut();
+
+    // Contadores animados
+    function animateNumber(el, target, suffix="", duration=900){
+      const start = performance.now(); const init = 0;
+      function step(now){
+        const p=Math.min(1,(now-start)/duration);
+        const val= init + (target-init)*(0.5-0.5*Math.cos(Math.PI*p)); // ease
+        el.textContent = (suffix==="%"? val.toFixed(1): (suffix==="$"? "$ "+val.toFixed(1):val.toFixed(1))) + suffix.replace(/[%$]/,"");
+        if(p<1) requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    }
+    function tickKpis(){
+      animateNumber(kpiR, 10+Math.random()*18, "%");
+      animateNumber(kpiE, 20+Math.random()*15, "%");
+      animateNumber(kpiM, 25+Math.random()*12, "%");
+      animateNumber(arpuEl, 12+Math.random()*22, "$");
+      animateNumber(churnEl, 1+Math.random()*4, "%");
+      animateNumber(cacEl, 20+Math.random()*40, "$");
+    }
+    tickKpis(); setInterval(tickKpis, 4500);
+
+    /* ========= Barras (Ventas por área) ========= */
+    const barsG = document.getElementById('bars');
+    const labels = ['Norte','Centro','Sur','Export','Online','Retail'];
+    const B_W=48, GAP=18, H_MAX=170;
+    labels.forEach((lab,i)=>{
+      const group = document.createElementNS('http://www.w3.org/2000/svg','g');
+      group.setAttribute('transform',`translate(${i*(B_W+GAP)},0)`);
+      const rect = document.createElementNS('http://www.w3.org/2000/svg','rect');
+      rect.setAttribute('x',0); rect.setAttribute('y',40); rect.setAttribute('width',B_W); rect.setAttribute('height',0);
+      rect.setAttribute('rx',10); rect.setAttribute('fill','url(#barFill'+i+')'); rect.setAttribute('opacity','0.95');
+      rect.setAttribute('id','bar'+i);
+      const text = document.createElementNS('http://www.w3.org/2000/svg','text');
+      text.setAttribute('x', B_W/2); text.setAttribute('y',210); text.setAttribute('text-anchor','middle');
+      text.setAttribute('font-size','11'); text.setAttribute('fill','#bdfaff'); text.textContent=lab;
+      group.appendChild(rect); group.appendChild(text); barsG.appendChild(group);
+    });
+    // Gradientes dinámicos para barras
+    let defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+    barsG.parentNode.insertBefore(defs, barsG);
+    labels.forEach((_,i)=>{
+      const lg = document.createElementNS('http://www.w3.org/2000/svg','linearGradient');
+      lg.setAttribute('id','barFill'+i); lg.setAttribute('x1','0'); lg.setAttribute('y1','0'); lg.setAttribute('x2','0'); lg.setAttribute('y2','1');
+      const s1=document.createElementNS('http://www.w3.org/2000/svg','stop'); s1.setAttribute('offset','0%'); s1.setAttribute('stop-color', i%2? '#36e37a':'#00e1ff');
+      const s2=document.createElementNS('http://www.w3.org/2000/svg','stop'); s2.setAttribute('offset','100%'); s2.setAttribute('stop-color', 'rgba(0,0,0,0)');
+      lg.appendChild(s1); lg.appendChild(s2); defs.appendChild(lg);
+    });
+    function animateBars(){
+      labels.forEach((_,i)=>{
+        const h = 50 + Math.abs(Math.sin((Date.now()/1100)+i))*H_MAX;
+        const bar = document.getElementById('bar'+i);
+        bar.setAttribute('y', 210 - h);
+        bar.setAttribute('height', h);
+      });
+      requestAnimationFrame(animateBars);
+    }
+    animateBars();
+
+    /* ========= Línea (Flujo de Caja) ========= */
+    const cashLine = document.getElementById('cashLine');
+    const cashArea = document.getElementById('cashArea');
+    function buildLine(){
+      const w=480,h=220, ox=10, oy=10, points=40;
+      let d=""; let arr=[];
+      for(let i=0;i<points;i++){
+        const x = ox + (i*(w-ox*2)/(points-1));
+        const y = oy + (h*0.5) + Math.sin((Date.now()/700)+i*0.45)*h*0.18 + Math.cos((Date.now()/1200)+i*0.15)*h*0.08;
+        arr.push([x,y]);
+      }
+      d = arr.map((p,i)=> (i?'L':'M') + p[0] + ' ' + p[1]).join(' ');
+      cashLine.setAttribute('d', d);
+      const area = d + ` L ${ox+(w-ox*2)} ${h-10} L ${ox} ${h-10} Z`;
+      cashArea.setAttribute('d', area);
+      requestAnimationFrame(buildLine);
+    }
+    buildLine();
+
+    /* ========= Terminal (typewriter) ========= */
+    const term = document.getElementById('terminal');
+    const frames = [
+`> presupuesto_2025.aprobar()
+Ingresos proyectados:   +12.4%
+Costos operacionales:   -3.1%
+Margen esperado:         34.8%`,
+
+`> flujo_caja.q3()
+Entradas: $ 245.3M
+Salidas : $ 198.7M
+Neto    : $ 46.6M`,
+
+`> indicadores.clave()
+VAN: $ 3.8M | TIR: 21.5%
+Payback estimado: 18m
+BSC: Finanzas / Clientes / Procesos /-Aprendizaje`
+    ];
+    let fi=0;
+    function typewriter(text, speed=16){
+      term.textContent=""; let i=0;
+      const iv=setInterval(()=>{ term.textContent = text.slice(0,++i); if(i>=text.length) clearInterval(iv); }, speed);
+    }
+    function cycleTerm(){ typewriter(frames[fi%frames.length]); fi++; }
+    cycleTerm(); setInterval(cycleTerm, 6500);
+
+    /* ========= Parallax sutil del hub ========= */
+    const hub = document.getElementById('hub');
+    document.addEventListener('mousemove', (e)=>{
+      const x=(e.clientX/innerWidth - .5)*4;
+      const y=(e.clientY/innerHeight - .5)*-4;
+      hub.style.transform = `translate(-50%,-50%) rotateX(${y}deg) rotateY(${x}deg)`;
+    });
+    document.addEventListener('mouseleave', ()=>{hub.style.transform='translate(-50%,-50%)';});
+  </script>
+</body>
+</html>
