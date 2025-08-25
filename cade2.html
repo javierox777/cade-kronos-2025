@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>CADE — Colmena de Empresas (Planeta)</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#070b12; --ink:#eafcff; --pri:#00e1ff; --sec:#36e37a; --acc:#ff3b3f; --glass: rgba(12,18,26,0.42); --stroke: rgba(255,255,255,0.18); }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{height:100vh;overflow:hidden;background:var(--bg);color:var(--ink);font-family:'Orbitron',sans-serif}
+
+  /* Fondo bonito */
+  .blob{position:fixed;width:44vmax;height:44vmax;border-radius:50%;
+    background:radial-gradient(circle at 30% 30%, rgba(0,225,255,.35), transparent 60%),
+               radial-gradient(circle at 70% 70%, rgba(54,227,122,.25), transparent 60%),
+               radial-gradient(closest-side, rgba(0,0,0,.0), rgba(0,0,0,.5));
+    opacity:.45;filter:blur(30px);mix-blend-mode:screen;pointer-events:none;animation:float 22s ease-in-out infinite alternate;z-index:0}
+  .b2{left:60%;top:-8%;width:48vmax;height:48vmax;animation-duration:26s}
+  .b3{left:-8%;top:40%;width:40vmax;height:40vmax;animation-duration:28s}
+  @keyframes float{from{transform:translate(0,0)}to{transform:translate(6vw,-5vh)}}
+
+  #floor{position:fixed;left:-10vw;bottom:-34vh;width:140vw;height:90vh;z-index:0;transform:perspective(900px) rotateX(62deg);
+    background:linear-gradient(to bottom,rgba(0,0,0,0) 0%, var(--bg) 75%),
+               repeating-linear-gradient(#0c2030 0 2px, transparent 2px 60px),
+               repeating-linear-gradient(90deg,#0c2030 0 2px, transparent 2px 60px)}
+  #floor::after{content:"";position:absolute;inset:0;background:
+    radial-gradient(1600px 600px at 50% 0%, rgba(0,225,255,.18), transparent 60%),
+    linear-gradient(to bottom, transparent 0%, rgba(0,225,255,.10) 100%);
+    mix-blend-mode:screen;animation:pulse 3.6s ease-in-out infinite alternate}
+  @keyframes pulse{from{opacity:.4}to{opacity:.8}}
+
+  #title{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:3;letter-spacing:3px;text-transform:uppercase;font-weight:700;
+    font-size:clamp(22px,3.6vw,44px);background:linear-gradient(90deg,var(--pri),#fff 30%,var(--acc) 70%);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;text-shadow:0 0 24px rgba(0,225,255,.35);animation:flicker 1.6s infinite alternate}
+  @keyframes flicker{from{opacity:.96}to{opacity:.8}}
+
+  #glow,#net,#logos{position:fixed;inset:0;pointer-events:none}
+  #glow{z-index:1;filter:blur(36px)}
+  #net{z-index:2}
+  #logos{z-index:3}
+
+  #msg{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:5;background:var(--glass);border:1px solid var(--stroke);
+    padding:10px 14px;border-radius:12px;backdrop-filter:blur(8px);color:#bdfaff;font-size:13px;display:none}
+
+  #ticker{position:fixed;bottom:10px;left:0;width:100%;z-index:4;overflow:hidden;pointer-events:none}
+  #ticker .track{display:inline-block;white-space:nowrap;animation:marquee 24s linear infinite;color:#a8f6ff;text-shadow:0 0 10px rgba(0,225,255,.3);font-size:clamp(11px,1.4vw,16px)}
+  @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+</style>
+</head>
+<body>
+  <div class="blob b1" style="left:-6%; top:-12%"></div>
+  <div class="blob b2"></div>
+  <div class="blob b3"></div>
+  <div id="floor"></div>
+
+  <div id="title">CADE · Colmena de Empresas</div>
+  <div id="msg"></div>
+
+  <canvas id="glow"></canvas>
+  <canvas id="net"></canvas>
+  <canvas id="logos"></canvas>
+
+  <div id="ticker"><div class="track">
+    &nbsp;• Innovación • Alianzas • Empleo • Emprendimiento • Responsabilidad Social • Exportaciones • Sustentabilidad • Transformación Digital • Liderazgo • Inversión • Competitividad • Innovación • Alianzas • Empleo • Emprendimiento • Responsabilidad Social • Exportaciones • Sustentabilidad • Transformación Digital • Liderazgo • Inversión • Competitividad
+  </div></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+/* ===================== CONFIG ===================== */
+const BASE = new URL('public/logosEmpresas/', document.baseURI).pathname; // /public/logosEmpresas/
+const JSON_PATH = BASE + 'logos.json';
+const EXT_OK = ['.png','.jpg','.jpeg','.webp','.svg','.avif'];
+
+/* Pines en colmena: centro/derecha/izquierda */
+const PIN_CENTER = /kronos/i;
+const PIN_RIGHT  = /programaci[oó]n/i;
+const PIN_LEFT   = /administraci[oó]n/i;
+
+// Tamaños y tiempos (fase Colmena)
+const TARGET = 96;         // tamaño final del logo
+const HEX_RADIUS = 78;     // separación de la colmena
+const SPAWN_MS = 1300;     // pausa entre logos
+const ANIM_MS  = 2600;     // duración de cada logo
+const SPAWN_SCALE = 1.9;   // escala al nacer
+const FINAL_SCALE = 1.0;   // escala final
+const ELEVATE_Y0 = 0.92;   // nace desde abajo (porcentaje alto)
+const EDGE_PULSE_SPEED = 0.22;
+
+// Conexiones (fase Colmena)
+const NET_LINE_WIDTH  = 2.6;
+const GLOW_LINE_WIDTH = 14;
+const BULLET_RADIUS   = 2.2;
+
+// Pausa antes de pasar a Planeta:
+const HOLD_AFTER_LAST_MS = 12000;  // ⬅️ tiempo con todos en pantalla (colmena) antes de planeta
+const AUTO_CYCLE = false;          // si true, volvería a empezar colmena (lo desactivamos en modo planeta)
+
+// ======= Parámetros del MODO PLANETA =======
+const ENTER_PLANET = true;         // activar modo planeta
+const PLANET_RADIUS_PCT = 0.34;    // radio = pct de min(W,H)
+const PLANET_FOV = 700;            // “zoom” perspectiva
+const PLANET_ZCAM = 1100;          // distancia cámara (más grande, más lejos)
+const PLANET_LONG_STEPS = 26;      // densidad horizontal (más = más tiles)
+const PLANET_LAT_STEPS  = 14;      // densidad vertical
+const PLANET_ROT_SPEED  = 0.22;    // rad/seg (0.22 ≈ 12.6°/s)
+const PLANET_FADE_MS    = 1200;    // crossfade colmena -> planeta
+const PLANET_PIN_LON = { center: 0, right: +30*Math.PI/180, left: -30*Math.PI/180 };
+const PLANET_PIN_LAT = 0;          // todos al ecuador
+
+/* ================== Canvases HiDPI ================= */
+const glow = document.getElementById('glow');
+const net  = document.getElementById('net');
+const logos= document.getElementById('logos');
+const msg  = document.getElementById('msg');
+if(!glow || !net || !logos){
+  console.error('Faltan canvases #glow/#net/#logos en el DOM.');
+  return;
+}
+let W,H,DPR=1;
+const gctx = glow.getContext('2d'), nctx = net.getContext('2d'), lctx = logos.getContext('2d');
+lctx.imageSmoothingQuality='high';
+function resize(){
+  DPR = Math.max(1, Math.floor(devicePixelRatio||1));
+  W = innerWidth; H = innerHeight;
+  [glow,net,logos].forEach(c=>{ c.width=Math.floor(W*DPR); c.height=Math.floor(H*DPR); c.style.width=W+'px'; c.style.height=H+'px'; });
+  [gctx,nctx,lctx].forEach(ctx=>ctx.setTransform(DPR,0,0,DPR,0,0));
+  computeHexGrid();
+  if (inPlanet) buildPlanetTiles(true); // recompute sphere on resize
+}
+addEventListener('resize', resize);
+
+/* =============== UTIL =============== */
+function encodeRelPath(rel){ return rel.split('/').map(s => encodeURIComponent(s)).join('/'); }
+async function fetchJSON(url){ try{ const r=await fetch(url,{cache:'no-store'}); if(!r.ok) return null; return await r.json(); }catch{ return null; } }
+async function fetchText(url){ try{ const r=await fetch(url,{cache:'no-store'}); if(!r.ok) return null; return await r.text(); }catch{ return null; } }
+function joinPath(base, href){
+  try{ const u=new URL(href, new URL(base, location.href)); return u.pathname + (u.search||''); }
+  catch{ if(href.startsWith('http')) return href; if(href.startsWith('/')) return href; return base + href; }
+}
+function isImagePath(p){ const low=decodeURIComponent(p).toLowerCase(); return EXT_OK.some(ext=>low.endsWith(ext)); }
+function looksLikeDir(h){ if(!h) return false; if(h.endsWith('/')) return true; const q=h.split('?')[0]; return !/\.[a-z0-9]{1,6}$/.test(q); }
+async function crawlDir(base, depth=3, acc=new Set()){
+  if(depth<0) return acc;
+  const html = await fetchText(base); if(!html) return acc;
+  const doc = new DOMParser().parseFromString(html,'text/html');
+  const links = [...doc.querySelectorAll('a')].map(a=>a.getAttribute('href')||'');
+  for(const h of links){
+    if(h==='.'||h==='..'||h.startsWith('#')) continue;
+    const full = joinPath(base, h);
+    if(isImagePath(full)){ acc.add(full); continue; }
+    if(looksLikeDir(h)){
+      const sub = full.endsWith('/') ? full : full + '/';
+      if(await fetchText(sub)) await crawlDir(sub, depth-1, acc);
+    }
+  }
+  return acc;
+}
+async function loadLogoURLs(){
+  const list = await fetchJSON(JSON_PATH);
+  if (Array.isArray(list) && list.length){
+    const urls = list.map(rel => BASE + encodeRelPath(rel));
+    console.log('LOGOS desde JSON:', urls.length);
+    return urls;
+  }
+  console.warn('logos.json no disponible, usando crawler…');
+  const set = await crawlDir(BASE, 3);
+  return Array.from(set);
+}
+async function loadImages(urls){
+  const res = await Promise.all(urls.map(src => new Promise(resolve=>{
+    const img = new Image(); img.crossOrigin='anonymous';
+    img.onload = ()=> resolve({name:decodeURIComponent(src.split('/').pop()||''), img});
+    img.onerror=()=>{ console.warn('No cargó:', src); resolve(null); };
+    img.src = src + (src.includes('?')?'&':'?') + 'v=' + Date.now();
+  })));
+  return res.filter(Boolean);
+}
+
+/* ================= Colmena Hex ================= */
+const SQRT3 = Math.sqrt(3);
+function axialToPixel(q,r,size){ return {x:size*(SQRT3*q + SQRT3/2*r), y:size*(3/2*r)}; }
+function hexNeighbors(q,r){ return [[q+1,r],[q-1,r],[q,r+1],[q,r-1],[q+1,r-1],[q-1,r+1]]; }
+
+let hexSlots=[];
+function hexCapacity(R){ return 1 + 3*R*(R+1); }
+function computeHexGrid(){
+  if(!nodes.length) return;
+  hexSlots.length=0;
+  const N = nodes.length; let R=0; while(hexCapacity(R)<N) R++;
+  for(let q=-R;q<=R;q++){
+    const r1=Math.max(-R,-q-R), r2=Math.min(R,-q+R);
+    for(let r=r1;r<=r2;r++){ const p=axialToPixel(q,r,HEX_RADIUS); hexSlots.push({q,r,x:p.x,y:p.y,taken:false,index:-1}); }
+  }
+  // centrar
+  let minX=+Infinity,maxX=-Infinity,minY=+Infinity,maxY=-Infinity;
+  for(const s of hexSlots){ minX=Math.min(minX,s.x); maxX=Math.max(maxX,s.x); minY=Math.min(minY,s.y); maxY=Math.max(maxY,s.y); }
+  const offX=W/2-(minX+maxX)/2, offY=H/2-(minY+maxY)/2;
+  for(const s of hexSlots){ s.x+=offX; s.y+=offY; }
+}
+function nextFreeSlot(){ for(const s of hexSlots) if(!s.taken) return s; return null; }
+
+/* ================= Animación Colmena ================= */
+function easeOutCubic(t){ return 1-Math.pow(1-t,3); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+
+let nodes=[], edges=[], spawnIdx=0, cycleTimer=null, planetTimer=null;
+function connectHexNeighbors(i){
+  const sl = hexSlots[nodes[i].slot]; if(!sl) return;
+  const cand = hexNeighbors(sl.q,sl.r)
+    .map(([q,r]) => hexSlots.findIndex(S=>S.q===q && S.r===r))
+    .filter(id => id>=0 && hexSlots[id].taken);
+  for(const si of cand.slice(0,6)){
+    const j = hexSlots[si].index; if(j<0) continue;
+    if(!edges.some(e => (e.a===i&&e.b===j)||(e.a===j&&e.b===i))){
+      edges.push({a:i,b:j,phase:Math.random()*Math.PI*2});
+    }
+  }
+}
+
+/* === Fijar posiciones en Colmena: KRONOS centro, PROG derecha, ADMIN izquierda === */
+function pinSpecialPositions(){
+  if(!nodes.length || !hexSlots.length) return;
+
+  const idxC = nodes.findIndex(n => PIN_CENTER.test(n.name));
+  const idxR = nodes.findIndex(n => PIN_RIGHT.test(n.name));
+  const idxL = nodes.findIndex(n => PIN_LEFT .test(n.name));
+  const orderIdx = [];
+  if (idxC >= 0) orderIdx.push(idxC);
+  if (idxR >= 0 && idxR !== idxC) orderIdx.push(idxR);
+  if (idxL >= 0 && idxL !== idxC && idxL !== idxR) orderIdx.push(idxL);
+
+  if (orderIdx.length){
+    const pinned = orderIdx.map(i => nodes[i]);
+    const rest = nodes.filter((_,i)=>!orderIdx.includes(i));
+    nodes = pinned.concat(rest);
+  }
+
+  // slots: 0 centro (0,0), 1 derecha (1,0), 2 izquierda (-1,0)
+  const findSlot = (q,r) => hexSlots.findIndex(s => s.q===q && s.r===r);
+  let ci = findSlot(0,0);
+  if (ci < 0){
+    // fallback al más centrado
+    let best=0,bestD=Infinity;
+    for (let i=0;i<hexSlots.length;i++){
+      const s=hexSlots[i], dx=s.x-W/2, dy=s.y-H/2, d=dx*dx+dy*dy;
+      if(d<bestD){ best=i; bestD=d; }
+    }
+    ci = best;
+  }
+  const ri = findSlot(1,0);
+  const li = findSlot(-1,0);
+
+  const toFront = [];
+  if (ci >= 0) toFront.push(ci);
+  if (ri >= 0) toFront.push(ri);
+  if (li >= 0) toFront.push(li);
+
+  if (toFront.length){
+    const picked = toFront.map(i => hexSlots[i]);
+    const restS = hexSlots.filter((_,i)=>!toFront.includes(i));
+    hexSlots = picked.concat(restS);
+  }
+}
+
+function spawnOne(){
+  if(spawnIdx >= nodes.length){
+    return; // esperamos a “todos settled” para pasar a Planeta o reciclar
+  }
+  const n=nodes[spawnIdx];
+  const slot=nextFreeSlot(); if(!slot) return;
+  slot.taken=true; slot.index=spawnIdx;
+  n.slot=hexSlots.indexOf(slot);
+  n.tx=slot.x; n.ty=slot.y;
+  n.s=performance.now(); n.t=n.s+ANIM_MS;
+  n.state='spawning';
+  spawnIdx++;
+  setTimeout(spawnOne, SPAWN_MS);
+}
+function restartCycle(){
+  edges.length=0; spawnIdx=0;
+  nodes.sort(()=>Math.random()-0.5);
+  for(const s of hexSlots){ s.taken=false; s.index=-1; }
+  for(const n of nodes){
+    n.x=W/2; n.y=H*ELEVATE_Y0; n.tx=W/2; n.ty=H/2;
+    n.s=0; n.t=0; n.state='idle'; n.alpha=0; n.slot=-1;
+  }
+  computeHexGrid();
+  pinSpecialPositions();
+  spawnOne();
+}
+
+/* =================== Render Colmena =================== */
+function drawGlowAndNet(){
+  gctx.clearRect(0,0,W,H);
+  nctx.clearRect(0,0,W,H);
+
+  // HALO
+  gctx.save();
+  gctx.globalCompositeOperation = 'lighter';
+  for (const e of edges){
+    const A = nodes[e.a], B = nodes[e.b];
+    const grad = gctx.createLinearGradient(A.x, A.y, B.x, B.y);
+    grad.addColorStop(0, 'rgba(0,225,255,.08)');
+    grad.addColorStop(1, 'rgba(54,227,122,.08)');
+    gctx.strokeStyle = grad;
+    gctx.lineWidth   = GLOW_LINE_WIDTH;
+    gctx.beginPath();
+    gctx.moveTo(A.x, A.y);
+    gctx.lineTo(B.x, B.y);
+    gctx.stroke();
+  }
+  gctx.restore();
+
+  // LÍNEA + bullet
+  const t = performance.now()/1000;
+  for (const e of edges){
+    const A = nodes[e.a], B = nodes[e.b];
+    const dx = B.x - A.x, dy = B.y - A.y;
+    const alpha = 0.30 + 0.24 * Math.sin(t*2.0 + e.phase);
+
+    nctx.strokeStyle = `rgba(0,225,255,${alpha})`;
+    nctx.lineWidth   = NET_LINE_WIDTH;
+    nctx.beginPath();
+    nctx.moveTo(A.x, A.y);
+    nctx.lineTo(B.x, B.y);
+    nctx.stroke();
+
+    const prog = ((t*EDGE_PULSE_SPEED + e.phase) % 1 + 1) % 1;
+    const px = A.x + dx * prog, py = A.y + dy * prog;
+    nctx.fillStyle = 'rgba(255,255,255,.9)';
+    nctx.beginPath();
+    nctx.arc(px, py, BULLET_RADIUS, 0, Math.PI*2);
+    nctx.fill();
+  }
+}
+
+function drawNodes(alphaOverride=null){
+  // alphaOverride se usa para crossfade cuando entra Planeta
+  lctx.clearRect(0,0,W,H);
+  for(const n of nodes){
+    let sc=FINAL_SCALE,a=1,x=n.x,y=n.y;
+    if(n.state==='spawning'){
+      const now=performance.now(), p=Math.min(1,(now-n.s)/(n.t-n.s)), e=easeOutCubic(p);
+      x=n.x=lerp(n.x,n.tx,e); y=n.y=lerp(n.y,n.ty,e*1.02);
+      sc=lerp(n.scale0,n.scale1,e); a=n.alpha=Math.min(1,a+0.04);
+      if(p>=1){ n.state='settled'; connectHexNeighbors(nodes.indexOf(n)); }
+    } else {
+      a = n.alpha;
+    }
+    if(alphaOverride!==null) a *= alphaOverride;
+
+    const size=TARGET*sc;
+
+    // placa suave por si el PNG es claro
+    const pad=Math.max(8,size*0.08), rx=10;
+    lctx.save(); lctx.globalAlpha=Math.min(0.22, (0.12+0.1*sc) * (alphaOverride!==null?alphaOverride:1));
+    lctx.fillStyle='#0a1118'; lctx.beginPath(); roundRect(lctx, x-(size/2+pad), y-(size/2+pad), size+pad*2, size+pad*2, rx); lctx.fill(); lctx.restore();
+
+    lctx.save(); lctx.globalAlpha=a;
+    if(n.img && n.img.complete){
+      const iw=n.img.naturalWidth||n.img.width, ih=n.img.naturalHeight||n.img.height;
+      const s=Math.min(size/iw, size/ih); const dw=iw*s, dh=ih*s;
+      lctx.drawImage(n.img, x-dw/2, y-dh/2, dw, dh);
+    }else{
+      const r=size/2; lctx.fillStyle='rgba(0,225,255,.1)'; lctx.beginPath(); lctx.arc(x,y,r,0,Math.PI*2); lctx.fill();
+      lctx.fillStyle='#9ee8ff'; lctx.font=Math.floor(size*0.28)+'px Orbitron, sans-serif'; lctx.textAlign='center'; lctx.textBaseline='middle';
+      lctx.fillText((n.name||'?').slice(0,3).toUpperCase(), x, y+1);
+    }
+    lctx.restore();
+  }
+}
+
+/* helper rectángulo redondeado */
+function roundRect(ctx,x,y,w,h,r){
+  const rr=Math.min(r,w/2,h/2);
+  ctx.moveTo(x+rr,y); ctx.arcTo(x+w,y,x+w,y+h,rr); ctx.arcTo(x+w,y+h,x,y+h,rr);
+  ctx.arcTo(x,y+h,x,y,rr); ctx.arcTo(x,y,x+w,y,rr);
+}
+
+/* =================== MODO PLANETA =================== */
+let inPlanet = false, planetTiles = [], planetR=0, planetFOV=PLANET_FOV, planetZ=PLANET_ZCAM;
+let rotY = 0, lastT = performance.now(), planetStartAt = 0;
+
+function buildPlanetTiles(fromResize=false){
+  planetTiles.length = 0;
+  planetR = Math.min(W,H) * PLANET_RADIUS_PCT;
+
+  const cx = W/2, cy = H/2;
+  const dLon = 2*Math.PI / PLANET_LONG_STEPS;
+  const dLat = Math.PI / PLANET_LAT_STEPS;
+
+  // preparar lista cíclica de imágenes
+  const imgs = nodes.map(n=>n.img);
+  const N = imgs.length;
+
+  let idx = 0;
+  for (let i=0;i<=PLANET_LAT_STEPS;i++){
+    const v = i/PLANET_LAT_STEPS;       // 0..1
+    const lat = (v-0.5) * Math.PI;      // -π/2 .. +π/2
+    // limitar para no amontonar en los polos
+    const ringCount = PLANET_LONG_STEPS;
+    for (let j=0;j<ringCount;j++){
+      const lon = j * dLon;
+      planetTiles.push({
+        lat, lon,
+        img: imgs[idx % N],
+        nameIndex: idx % N
+      });
+      idx++;
+    }
+  }
+
+  // Pinear especiales (KRONOS centro, Prog derecha, Admin izquierda)
+  function nearestTile(lonTarget, latTarget){
+    let best=0, bestD=Infinity;
+    for (let k=0;k<planetTiles.length;k++){
+      const t=planetTiles[k];
+      const d = (t.lon - lonTarget)**2 + (t.lat - latTarget)**2;
+      if(d < bestD){ bestD = d; best = k; }
+    }
+    return best;
+  }
+  const kronosIdx = nodes.findIndex(n => PIN_CENTER.test(n.name));
+  const progIdx   = nodes.findIndex(n => PIN_RIGHT .test(n.name));
+  const admIdx    = nodes.findIndex(n => PIN_LEFT  .test(n.name));
+  if(kronosIdx>=0){
+    const k = nearestTile(PLANET_PIN_LON.center, PLANET_PIN_LAT);
+    planetTiles[k].img = nodes[kronosIdx].img; planetTiles[k].nameIndex = kronosIdx;
+  }
+  if(progIdx>=0){
+    const k = nearestTile(PLANET_PIN_LON.right, PLANET_PIN_LAT);
+    planetTiles[k].img = nodes[progIdx].img; planetTiles[k].nameIndex = progIdx;
+  }
+  if(admIdx>=0){
+    const k = nearestTile(PLANET_PIN_LON.left, PLANET_PIN_LAT);
+    planetTiles[k].img = nodes[admIdx].img; planetTiles[k].nameIndex = admIdx;
+  }
+}
+
+function enterPlanetMode(){
+  inPlanet = true;
+  rotY = 0;
+  planetStartAt = performance.now();
+  buildPlanetTiles(false);
+}
+
+function drawPlanet(){
+  // Crossfade al entrar
+  const now = performance.now();
+  const fade = Math.min(1, (now - planetStartAt) / PLANET_FADE_MS);
+
+  // limpiar canvases
+  gctx.clearRect(0,0,W,H);
+  nctx.clearRect(0,0,W,H);
+  lctx.clearRect(0,0,W,H);
+
+  // brillo halo del planeta
+  gctx.save();
+  gctx.globalCompositeOperation = 'lighter';
+  const grd = gctx.createRadialGradient(W/2, H/2, planetR*0.4, W/2, H/2, planetR*1.2);
+  grd.addColorStop(0, 'rgba(0,225,255,0.08)');
+  grd.addColorStop(1, 'rgba(54,227,122,0.02)');
+  gctx.fillStyle = grd;
+  gctx.beginPath(); gctx.arc(W/2, H/2, planetR*1.15, 0, Math.PI*2); gctx.fill();
+  gctx.restore();
+
+  // actualizar rotación
+  const dt = (now - lastT)/1000; lastT = now;
+  rotY += PLANET_ROT_SPEED * dt;
+
+  // proyección y pintado (orden z de lejos->cerca)
+  const cx = W/2, cy = H/2;
+  const tilesProj = [];
+  for (const t of planetTiles){
+    const lat = t.lat;
+    const lon = t.lon + rotY;
+
+    // esfera
+    const cosLat = Math.cos(lat), sinLat = Math.sin(lat);
+    const cosLon = Math.cos(lon), sinLon = Math.sin(lon);
+
+    let x = planetR * cosLat * sinLon;
+    let y = planetR * sinLat;
+    let z = planetR * cosLat * cosLon;
+
+    // perspectiva
+    const denom = (z + planetZ);
+    const scale = planetFOV / denom;
+    const sx = cx + x * scale;
+    const sy = cy + y * scale;
+
+    // tamaño “tile” aproximado (en función de densidad y profundidad)
+    const tileW = (planetR * (2*Math.PI/PLANET_LONG_STEPS)) * scale * 0.9;
+    const tileH = (planetR * (Math.PI/PLANET_LAT_STEPS)) * scale * 0.9;
+
+    // alpha según cara frontal/trasera
+    const front = z >= 0;
+    const alpha = (front ? 0.96 : 0.24) * fade;
+
+    tilesProj.push({sx,sy,scale,z,alpha,img:t.img,w:tileW,h:tileH});
+  }
+  tilesProj.sort((a,b)=> a.z - b.z); // pintamos de atrás hacia adelante
+
+  for (const p of tilesProj){
+    lctx.save();
+    lctx.globalAlpha = p.alpha;
+    if (p.img && p.img.complete){
+      const iw = p.img.naturalWidth || p.img.width;
+      const ih = p.img.naturalHeight|| p.img.height;
+      const s = Math.min(p.w/iw, p.h/ih);
+      const dw = iw*s, dh = ih*s;
+      lctx.drawImage(p.img, p.sx - dw/2, p.sy - dh/2, dw, dh);
+    } else {
+      lctx.fillStyle = 'rgba(158,232,255,0.3)';
+      lctx.beginPath(); lctx.arc(p.sx, p.sy, Math.min(p.w,p.h)/2, 0, Math.PI*2); lctx.fill();
+    }
+    lctx.restore();
+  }
+
+  // “atmósfera” leve
+  nctx.save();
+  nctx.globalAlpha = 0.06 * fade;
+  nctx.strokeStyle = '#00e1ff';
+  nctx.lineWidth = 20;
+  nctx.beginPath(); nctx.arc(cx, cy, planetR*1.02, 0, Math.PI*2); nctx.stroke();
+  nctx.restore();
+}
+
+/* ===================== BUCLE ===================== */
+function loop(){
+  if (!inPlanet){
+    drawGlowAndNet();
+    drawNodes();
+  }else{
+    drawPlanet();
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ===================== Arranque ===================== */
+(async function start(){
+  resize();
+
+  const urls = await loadLogoURLs();
+  if(!urls.length){
+    msg.innerHTML = `⚠️ No pude leer <code>${JSON_PATH}</code> ni listar <b>${BASE}</b>.<br>Verifica la ruta y que el servidor sirva archivos estáticos.`;
+    msg.style.display='block'; loop(); return;
+  }
+  const imgs = await loadImages(urls);
+  if(!imgs.length){
+    msg.innerHTML = `⚠️ No pude cargar imágenes desde <b>${BASE}</b>.`;
+    msg.style.display='block'; loop(); return;
+  }
+
+  nodes = imgs.map(({name,img}) => ({
+    name,img,
+    x:W/2,y:H*ELEVATE_Y0, tx:W/2,ty:H/2,
+    s:0,t:0, scale0:SPAWN_SCALE, scale1:FINAL_SCALE,
+    alpha:0, state:'idle', slot:-1
+  }));
+
+  shuffle(nodes);          // mezcla general
+  computeHexGrid();        // construye slots
+  pinSpecialPositions();   // KRONOS centro, PROG derecha, ADMIN izquierda
+  spawnOne();
+  loop();
+})();
+
+/* —— PAUSA tras el último logo: pasar a Planeta o reciclar —— */
+(function setupHoldWatcher(){
+  const check = () => {
+    const allSettled = nodes.length > 0 && nodes.every(n => n.state === 'settled');
+    if (!inPlanet && allSettled && spawnIdx >= nodes.length){
+      if (ENTER_PLANET){
+        if (!planetTimer){
+          planetTimer = setTimeout(()=>{ planetTimer=null; enterPlanetMode(); }, HOLD_AFTER_LAST_MS);
+        }
+      } else if (AUTO_CYCLE){
+        if (!cycleTimer){
+          cycleTimer = setTimeout(()=>{ cycleTimer=null; restartCycle(); }, HOLD_AFTER_LAST_MS);
+        }
+      }
+    }
+    requestAnimationFrame(check);
+  };
+  check();
+})();
+
+/* utils */
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } }
+}); // DOMContentLoaded
+</script>
+</body>
+</html>

@@ -98,6 +98,13 @@ const PLANET_ROT_SPEED  = 0.22;
 const PLANET_PIN_LON = { center: 0, right: +30*Math.PI/180, left: -30*Math.PI/180 };
 const PLANET_PIN_LAT = 0;
 
+/* === Dominant color tuning === */
+const DOM_SAMPLE_SIZE = 28;     // downscale para muestreo
+const WHITE_THRESH = 240;       // >240 se considera “casi blanco”
+const BLACK_THRESH = 12;        // <12 se considera “casi negro”
+const SAT_POW = 1.5;            // ponderación por saturación
+const VAL_POW = 0.8;            // ponderación por valor/brillo
+
 /* ================== Canvases HiDPI ================= */
 const glow = document.getElementById('glow');
 const net  = document.getElementById('net');
@@ -166,11 +173,68 @@ async function resolveBaseAndLoad(){
 async function loadImages(urls){
   const res = await Promise.all(urls.map(src => new Promise(resolve=>{
     const img = new Image(); img.crossOrigin='anonymous';
-    img.onload = ()=> resolve({name:decodeURIComponent(src.split('/').pop()||''), img});
+    img.onload = ()=> {
+      const color = computeDominantColor(img);
+      resolve({name:decodeURIComponent(src.split('/').pop()||''), img, color});
+    };
     img.onerror=()=>{ console.warn('No cargó:', src); resolve(null); };
     img.src = src + (src.includes('?')?'&':'?') + 'v=' + Date.now();
   })));
   return res.filter(Boolean);
+}
+
+/* ====== Dominant color helpers ====== */
+function rgb2hsv(r,g,b){
+  r/=255; g/=255; b/=255;
+  const max=Math.max(r,g,b), min=Math.min(r,g,b), d=max-min;
+  let h=0;
+  if(d!==0){
+    switch(max){
+      case r: h=((g-b)/d)%6; break;
+      case g: h=(b-r)/d+2; break;
+      case b: h=(r-g)/d+4; break;
+    }
+    h*=60; if(h<0) h+=360;
+  }
+  const s = max===0 ? 0 : d/max;
+  const v = max;
+  return {h,s,v};
+}
+function clamp255(x){ return Math.max(0, Math.min(255, x|0)); }
+function toRGBA(c, a=1){ return `rgba(${clamp255(c.r)},${clamp255(c.g)},${clamp255(c.b)},${a})`; }
+function mixColor(c1,c2,t=0.5){ return { r: c1.r*(1-t)+c2.r*t, g: c1.g*(1-t)+c2.g*t, b: c1.b*(1-t)+c2.b*t }; }
+
+/* Extrae un color dominante evitando blancos/negros y dando peso a la saturación */
+function computeDominantColor(img){
+  const w = DOM_SAMPLE_SIZE, h = DOM_SAMPLE_SIZE;
+  const c = document.createElement('canvas'); c.width=w; c.height=h;
+  const ctx = c.getContext('2d', { willReadFrequently:true });
+  ctx.drawImage(img, 0, 0, w, h);
+  const data = ctx.getImageData(0,0,w,h).data;
+
+  let R=0,G=0,B=0, Wsum=0;
+  for(let i=0;i<data.length;i+=4){
+    const r=data[i], g=data[i+1], b=data[i+2], a=data[i+3];
+    if(a<20) continue; // muy transparente
+    if(r>WHITE_THRESH && g>WHITE_THRESH && b>WHITE_THRESH) continue; // casi blanco
+    if(r<BLACK_THRESH && g<BLACK_THRESH && b<BLACK_THRESH) continue; // casi negro
+    const {s,v} = rgb2hsv(r,g,b);
+    const wgt = Math.pow(s, SAT_POW) * Math.pow(v, VAL_POW);
+    if(wgt<=0) continue;
+    R += r * wgt; G += g * wgt; B += b * wgt; Wsum += wgt;
+  }
+
+  if(Wsum===0){
+    // fallback: promedio simple ignorando alfa 0
+    let n=0; R=G=B=0;
+    for(let i=0;i<data.length;i+=4){
+      const a=data[i+3]; if(a<20) continue;
+      R+=data[i]; G+=data[i+1]; B+=data[i+2]; n++;
+    }
+    if(n===0) return {r:0,g:225,b:255}; // cian por defecto
+    return { r: (R/n)|0, g: (G/n)|0, b: (B/n)|0 };
+  }
+  return { r: (R/Wsum)|0, g: (G/Wsum)|0, b: (B/Wsum)|0 };
 }
 
 /* ================= Colmena Hex ================= */
@@ -331,7 +395,7 @@ function buildPlanetTiles(){
     for (let k=0;k<planetTiles.length;k++){
       const t=planetTiles[k];
       const d = (t.lon - lonTarget)**2 + (t.lat - latTarget)**2;
-      if(d < bestD){ bestD = d; best = k; }
+      if(d < bestD){ best = k; bestD = d; }
     }
     return best;
   }
@@ -407,57 +471,61 @@ function startMorph(){
   state = STATE.MORPH;
 }
 
-/* ======= Dibujo de conexiones morfeadas ======= */
-// Sustituye TODA tu función drawConnection por esta:
-// Dibuja una conexión recta, con "progress" 0..1 que controla cuánto está crecida
-function drawConnection(ax, ay, bx, by, alpha = 1, progress = 1) {
+/* ======= Dibujo de conexiones (RECTAS) con colores por logo ======= */
+// progress: 0..1 (crecimiento). Ahora acepta colorA/colorB.
+function drawConnection(ax, ay, bx, by, alpha = 1, progress = 1, colorA = {r:0,g:225,b:255}, colorB = {r:54,g:227,b:122}) {
   const ex = ax + (bx - ax) * progress;
   const ey = ay + (by - ay) * progress;
 
-  // Glow (recto)
+  // Gradiente basado en el color de cada logo
+  const glowGrad = gctx.createLinearGradient(ax, ay, bx, by);
+  glowGrad.addColorStop(0, toRGBA(colorA, 0.10));
+  glowGrad.addColorStop(1, toRGBA(colorB, 0.10));
+
+  const lineGrad = nctx.createLinearGradient(ax, ay, bx, by);
+  lineGrad.addColorStop(0, toRGBA(colorA, 0.65));
+  lineGrad.addColorStop(1, toRGBA(colorB, 0.65));
+
+  // Glow recto
   gctx.save();
   gctx.globalCompositeOperation = 'lighter';
-  const grad = gctx.createLinearGradient(ax, ay, bx, by);
-  grad.addColorStop(0, 'rgba(0,225,255,0.08)');
-  grad.addColorStop(1, 'rgba(54,227,122,0.08)');
-  gctx.strokeStyle = grad;
+  gctx.strokeStyle = glowGrad;
   gctx.lineWidth = GLOW_LINE_WIDTH;
   gctx.globalAlpha = alpha;
   gctx.beginPath();
   gctx.moveTo(ax, ay);
-  gctx.lineTo(ex, ey);          // ← sólo hasta el punto actual
+  gctx.lineTo(ex, ey);
   gctx.stroke();
   gctx.restore();
 
-  // Trazo principal
+  // Trazo recto (color por gradiente)
   nctx.save();
   nctx.lineWidth = NET_LINE_WIDTH;
-  nctx.strokeStyle = `rgba(0,225,255,${0.38 * alpha})`;
+  nctx.strokeStyle = lineGrad;
   nctx.beginPath();
   nctx.moveTo(ax, ay);
   nctx.lineTo(ex, ey);
   nctx.stroke();
   nctx.restore();
 
-  // Bullet: se mueve sobre la parte ya visible
+  // Bullet: color mezclado de ambos logos
   const t = performance.now() / 1000;
-  const pulse = ((t * EDGE_PULSE_SPEED) % 1 + 1) % 1;  // 0..1
-  const bp = progress * pulse;                          // dentro del tramo visible
+  const pulse = ((t * EDGE_PULSE_SPEED) % 1 + 1) % 1;
+  const bp = progress * pulse;
   const px = ax + (bx - ax) * bp;
   const py = ay + (by - ay) * bp;
-  nctx.fillStyle = 'rgba(255,255,255,0.9)';
+  const mix = mixColor(colorA, colorB, 0.5);
+  nctx.fillStyle = toRGBA(mix, 0.95);
   nctx.beginPath();
   nctx.arc(px, py, BULLET_RADIUS, 0, Math.PI * 2);
   nctx.fill();
 }
 
-
-
 /* =================== DIBUJO (malla/edges/nodo) =================== */
 function drawEdgesInternal(){
   for (const e of edges){
     const A = nodes[e.a], B = nodes[e.b];
-    drawConnection(A.x, A.y, B.x, B.y, 1);
+    drawConnection(A.x, A.y, B.x, B.y, 1, 1, A.color||{r:0,g:225,b:255}, B.color||{r:54,g:227,b:122});
   }
 }
 
@@ -534,7 +602,8 @@ function drawMorph(){
   for(const c of morphTargetsForEdges){
     const ax = lerp(c.ax0, c.ax1, e), ay = lerp(c.ay0, c.ay1, e);
     const bx = lerp(c.bx0, c.bx1, e), by = lerp(c.by0, c.by1, e);
-    drawConnection(ax,ay,bx,by, 0.85);
+    const A = nodes[c.a], B = nodes[c.b];
+    drawConnection(ax,ay,bx,by, 0.85, 1, A.color||{r:0,g:225,b:255}, B.color||{r:54,g:227,b:122});
   }
 
   if (p>=1){
@@ -617,13 +686,12 @@ function loop(){
     msg.style.display='block'; loop(); return;
   }
 
-  nodes = imgs.map(({name,img}) => ({
-    name,img,
+  nodes = imgs.map(({name,img,color}) => ({
+    name,img,color,                        // ← guardamos color dominante
     x:W/2,y:H*ELEVATE_Y0, tx:W/2,ty:H/2,
     s:0,t:0, alpha:0, state:'idle', slot:-1
   }));
 
-  // ⬅️ IMPORTANTE: ahora SÍ calculamos la malla DESPUÉS de tener los nodos
   computeHexGrid();
   assignSlotsOrderly();
 
