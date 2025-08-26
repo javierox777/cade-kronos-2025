@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Convenio de Colaboración</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Tipografías -->
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#05070a;
+      --ink:#eafcff;
+      --pri:#00ffa8;
+      --pri-2:#00e1ff;
+      --halo:rgba(0,255,168,.35);
+      --glass:rgba(14,20,28,.35);
+      --stroke:rgba(255,255,255,.14);
+      --shadow:0 10px 35px rgba(0,0,0,.45);
+      --R: 320px; /* Radio de la órbita en Z */
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:
+        radial-gradient(1200px 600px at 50% -200px, rgba(0,225,255,.18), transparent 60%),
+        radial-gradient(900px 500px at 20% 110%, rgba(0,255,168,.12), transparent 60%),
+        var(--bg);
+      color:var(--ink);
+      font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,Arial;
+      overflow:hidden;
+    }
+
+    /* Fondo de partículas */
+    #particles-js{ position:fixed; inset:0; z-index:0; }
+
+    /* Contenido principal */
+    .contenido{
+      position:relative; z-index:1;
+      height:100vh;
+      display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+      padding: clamp(12px, 1.6vw, 24px);
+      gap: clamp(12px, 1.4vw, 18px);
+    }
+
+    /* Título con efecto neon + shimmer */
+    .titulo-wrap{ margin-top: clamp(18px, 3vh, 36px); text-align:center; user-select:none; pointer-events:none; }
+    .titulo{
+      font-family:'Orbitron', sans-serif;
+      font-weight:800;
+      letter-spacing:.06em;
+      line-height:1.05;
+      font-size: clamp(28px, 6.5vw, 84px);
+      margin:0;
+      background: linear-gradient(90deg, var(--pri), #fff 35%, var(--pri-2) 75%);
+      -webkit-background-clip:text; background-clip:text;
+      -webkit-text-fill-color:transparent;
+      filter: drop-shadow(0 0 18px rgba(0,255,168,.35)) drop-shadow(0 0 28px rgba(0,225,255,.25));
+      position:relative;
+      animation: shimmer 3.2s ease-in-out infinite;
+    }
+    @keyframes shimmer{
+      0%,100%{ text-shadow: 0 0 24px rgba(0,225,255,.25); opacity:.96; }
+      50%    { text-shadow: 0 0 36px rgba(0,255,168,.38); opacity:1;   }
+    }
+
+    .sub{
+      margin-top: .35rem;
+      font-size: clamp(12px, 2.4vw, 18px);
+      color:#bff7ff; opacity:.9;
+      text-shadow:0 0 10px rgba(0,225,255,.2);
+    }
+
+    .glow-line{
+      width:min(72vw, 740px); height:2px;
+      margin: clamp(12px, 2.4vh, 28px) auto 0;
+      background: linear-gradient(90deg, transparent, rgba(0,255,168,.9), transparent);
+      filter: blur(.3px) drop-shadow(0 0 10px var(--halo));
+      position:relative; overflow:hidden; border-radius:999px;
+    }
+    .glow-line::after{
+      content:""; position:absolute; top:-6px; width:120px; height:14px; left:-140px; border-radius:999px;
+      background: radial-gradient(60px 10px at 50% 50%, #fff, rgba(255,255,255,0));
+      animation: sweep 2.8s linear infinite;
+    }
+    @keyframes sweep{ to{ transform:translateX(160vw); } }
+
+    .chip{
+      margin-top: clamp(8px, 1.8vh, 18px);
+      background: var(--glass);
+      border:1px solid var(--stroke);
+      border-radius:14px;
+      padding: 10px 14px;
+      backdrop-filter: blur(8px);
+      font-size: clamp(12px, 2.2vw, 15px);
+      color:#dffcff;
+      box-shadow: var(--shadow);
+    }
+
+    /* Órbita 3D */
+    .orbita-container{
+      position:relative;
+      width:min(84vw, 820px);
+      height: min(52vh, 520px);
+      perspective: 1100px;
+      margin-top: clamp(14px, 3.6vh, 36px);
+      filter: drop-shadow(0 10px 40px rgba(0,0,0,.45));
+      transform-style:preserve-3d;
+    }
+
+    /* Wrapper para el parallax (no pisa la animación de giro) */
+    .orbita-tilt{
+      position:absolute; inset:0;
+      transform-style:preserve-3d;
+      will-change: transform;
+    }
+
+    .orbita{
+      position:absolute; inset:0;
+      transform-style:preserve-3d;
+      animation: giro 20s linear infinite;
+    }
+    @keyframes giro{
+      from{ transform: rotateY(0deg); }
+      to  { transform: rotateY(360deg); }
+    }
+
+    .sat{
+      position:absolute; top:50%; left:50%;
+      width:0; height:0; /* ancla puntual */
+      transform-style:preserve-3d;
+    }
+    .sat--k { transform: rotateY(  0deg) translateZ(var(--R)); }
+    .sat--s { transform: rotateY(180deg) translateZ(var(--R)); }
+
+    .logo{
+      position:absolute;
+      top:0; left:0; translate:-50% -50%;
+      width: clamp(150px, 26vw, 340px); height:auto;
+      transform-style:preserve-3d;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      animation: mirar 20s linear infinite; /* contrarrotación sincronizada */
+      will-change: transform;
+      filter: drop-shadow(0 0 22px rgba(255,255,255,.28));
+      transform: translateZ(0);
+    }
+    @keyframes mirar{
+      from{ transform: rotateY(  0deg); }
+      to  { transform: rotateY(-360deg); }
+    }
+
+    .logo--pulse{
+      animation:
+        mirar 20s linear infinite,
+        brillo 3s ease-in-out infinite;
+    }
+    @keyframes brillo{
+      50%{ filter: drop-shadow(0 0 34px rgba(255,255,255,.38)); }
+    }
+
+    /* >>> Ajuste para que el CFT no quede espejado <<< */
+    @keyframes mirar180{
+      from{ transform: rotateY(180deg); }
+      to  { transform: rotateY(-180deg); }
+    }
+    .logo--flip{
+      animation:
+        mirar180 20s linear infinite,
+        brillo 3s ease-in-out infinite;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .halo{
+      position:absolute; inset:0; margin:auto;
+      width:min(64vw, 640px); height:min(64vw, 640px);
+      border-radius:50%;
+      background: radial-gradient(closest-side, rgba(0,225,255,.10), rgba(0,0,0,0) 70%);
+      filter: blur(18px);
+      pointer-events:none;
+    }
+
+    /* Responsivo */
+    @media (max-width: 768px){
+      .glow-line{ width:82vw; }
+      .orbita-container{ height:46vh; }
+      :root{ --R: 240px; }
+    }
+    @media (max-width: 420px){
+      :root{ --R: 200px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Partículas al fondo -->
+  <div id="particles-js" aria-hidden="true"></div>
+
+  <main class="contenido" id="stage">
+    <div class="titulo-wrap">
+      <h1 class="titulo">Convenio de Colaboración</h1>
+      <div class="glow-line"></div>
+      
+    </div>
+
+    <div class="chip">Juntos por la formación y el futuro de nuestros estudiantes.</div>
+
+    <section class="orbita-container" id="orbita-container">
+      <div class="halo"></div>
+
+      <!-- Wrapper para inclinación/parallax -->
+      <div class="orbita-tilt" id="orbita-tilt">
+        <div class="orbita">
+          <div class="sat sat--k">
+            <img src="./img/KRONOS-3D.png" alt="Logo Kronos" class="logo logo--pulse" />
+          </div>
+          <div class="sat sat--s">
+            <!-- Aquí aplicamos el fix -->
+            <img src="./img/CFT.png" alt="Logo CFT" class="logo logo--flip" />
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Partículas -->
+  <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+  <script>
+    particlesJS('particles-js', {
+      particles: {
+        number: { value: 90, density: { enable: true, value_area: 900 } },
+        color: { value: "#cfefff" },
+        shape: { type: "circle" },
+        opacity: { value: 0.7 },
+        size: { value: 3.5, random: true },
+        line_linked: { enable: true, distance: 140, color: "#a7ecff", opacity: 0.45, width: 1 },
+        move: { enable: true, speed: 1.2 }
+      },
+      interactivity: {
+        detect_on: "canvas",
+        events: { onhover: { enable: true, mode: "repulse" } },
+        modes: { repulse: { distance: 110 } }
+      },
+      retina_detect: true
+    });
+
+    /* Parallax sutil: rota SOLO el wrapper .orbita-tilt (no pisa la animación de la órbita) */
+    (function(){
+      const stage = document.getElementById('stage');
+      const tilt  = document.getElementById('orbita-tilt');
+      if(!stage || !tilt) return;
+
+      let raf = null;
+      let targetRx = 0, targetRy = 0;
+      let rx = 0, ry = 0;
+      const lerp=(a,b,t)=>a+(b-a)*t;
+
+      stage.addEventListener('mousemove', (e)=>{
+        const r = stage.getBoundingClientRect();
+        const cx = r.left + r.width/2, cy = r.top + r.height/2;
+        const dx = (e.clientX - cx)/r.width;
+        const dy = (e.clientY - cy)/r.height;
+        targetRy = dx * 10; // rotación Y
+        targetRx = -dy * 8; // rotación X
+        if(!raf) tick();
+      });
+
+      stage.addEventListener('mouseleave', ()=>{
+        targetRx = 0; targetRy = 0;
+        if(!raf) tick();
+      });
+
+      function tick(){
+        raf = requestAnimationFrame(()=>{
+          rx = lerp(rx, targetRx, 0.08);
+          ry = lerp(ry, targetRy, 0.08);
+          tilt.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+          if (Math.abs(rx-targetRx) > .02 || Math.abs(ry-targetRy) > .02) tick(); else { cancelAnimationFrame(raf); raf=null; }
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

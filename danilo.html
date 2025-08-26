@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ganador • Premio LED 25’ – LB Kronos</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    /* Paleta */
+    --bg-1:#0b0f1a;         /* noche */
+    --bg-2:#111b33;         /* azul profundo */
+    --gold-1:#f6e7bd;       /* dorado claro */
+    --gold-2:#c99d4e;       /* dorado medio */
+    --gold-3:#936b2a;       /* dorado oscuro */
+    --accent:#1bbf8a;       /* detalle moderno */
+    --ink:#eef2ff;          /* texto principal */
+    --muted:#aab3c7;
+
+    --radius-xl: 28px;
+    --radius-md: 16px;
+    --shadow-1: 0 18px 50px rgba(0,0,0,.30);
+    --shadow-2: 0 6px 18px rgba(0,0,0,.35);
+
+    --gap: clamp(18px, 3vw, 32px);
+    --title: clamp(34px, 6.6vw, 78px);
+    --kicker: clamp(12px, 1.9vw, 16px);
+    --name: clamp(18px, 3.2vw, 30px);
+    --role: clamp(12px, 2.2vw, 16px);
+    --body: clamp(14px, 2.4vw, 18px);
+  }
+
+  /* FONDO */
+  body{
+    margin:0; color:var(--ink);
+    font-family:"Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    background:
+      radial-gradient(1200px 800px at 10% 10%, rgba(255,255,255,.06), transparent 55%),
+      radial-gradient(900px 700px at 85% 20%, rgba(255,216,160,.09), transparent 60%),
+      linear-gradient(160deg, var(--bg-1) 0%, var(--bg-2) 60%, #0a1226 100%);
+    min-height:100dvh;
+  }
+
+  .wrap{
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: clamp(18px, 4vw, 42px);
+  }
+
+  /* TOP STRIP */
+  .top{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:30px; margin-bottom: var(--gap);
+  }
+  .top .cluster{display:flex; align-items:center; gap:30px; flex-wrap:wrap}
+  .top img{height:150px; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+  .badge-escudo{height:58px}
+
+  /* HERO CARD (composición asimétrica) */
+  .hero{
+    display:grid; grid-template-columns: 1.1fr .9fr; gap: var(--gap);
+    background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+    backdrop-filter: blur(6px);
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-1);
+    padding: clamp(16px, 3.5vw, 36px);
+    position:relative; overflow:hidden;
+  }
+
+  /* adornos */
+  .hero::before{
+    content:""; position:absolute; inset:-20%;
+    background:
+      radial-gradient(600px 600px at 20% 10%, rgba(255,238,190,.12), transparent 60%),
+      radial-gradient(420px 420px at 80% 0%, rgba(27,191,138,.10), transparent 65%);
+    pointer-events:none;
+  }
+  .hero::after{
+    content:""; position:absolute; right:-120px; bottom:-120px;
+    width:380px; height:380px; border-radius:50%;
+    background: conic-gradient(from 0deg, var(--gold-1), var(--gold-2), var(--gold-3), var(--gold-2), var(--gold-1));
+    filter: blur(38px) saturate(120%); opacity:.15; pointer-events:none;
+  }
+
+  /* LADO IZQUIERDO: textos */
+  .left{display:flex; flex-direction:column; gap:14px; z-index:1}
+
+  .kicker{
+    font-size: var(--kicker); letter-spacing:.18em; text-transform:uppercase;
+    color: var(--gold-1);
+    display:flex; align-items:center; gap:10px;
+  }
+  .kicker .dot{width:7px; height:7px; border-radius:999px; background:var(--accent); box-shadow:0 0 16px var(--accent)}
+  .title{
+    font-family:"Cinzel",serif; font-weight:800; line-height:1.02;
+    font-size: var(--title);
+    background: linear-gradient(180deg, #ffffff 0%, var(--gold-1) 55%, var(--gold-2) 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    margin: -4px 0 2px;
+    text-shadow: 0 2px 18px rgba(255,255,255,.10);
+  }
+  .subbrand{
+    display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;
+    color:#dbe3ff;
+  }
+  .subbrand .premio{font-weight:800; letter-spacing:.10em}
+  .subbrand .led{
+    font-family:"Cinzel",serif; font-weight:800; letter-spacing:.02em;
+    font-size: clamp(40px, 9vw, 96px); line-height:.9;
+    background: linear-gradient(90deg, #ffd5a4, #ffae5f 35%, #ff8b39 60%, #ffd39a);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .subbrand .anio{font-weight:800; font-size: clamp(16px, 3vw, 30px); color:var(--gold-1)}
+
+  /* Cinta nombre */
+  .name-ribbon{
+    margin-top:8px; align-self:flex-start;
+    background: linear-gradient(180deg, #183225 0%, #0f2a1f 80%);
+    border: 1px solid rgba(255,255,255,.18);
+    padding: 12px 20px; border-radius: 999px;
+    box-shadow: var(--shadow-2);
+    font-weight:800; letter-spacing:.06em; text-transform:uppercase;
+    font-size: var(--name);
+  }
+
+  .role{
+    color: var(--muted);
+    font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+    font-size: var(--role);
+  }
+
+  .category{
+    margin-top:8px; font-size: var(--body); color:var(--ink);
+  }
+  .category .tag{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:6px 12px; border-radius:999px;
+    border:1px solid rgba(255,255,255,.16);
+    background: linear-gradient(180deg, #1f2a44 0%, #0f172a 100%);
+    font-weight:800; margin-bottom:6px;
+  }
+
+  /* LADO DERECHO: foto con aro dorado */
+  .right{display:grid; place-items:center; position:relative}
+  .portrait{
+    width:min(420px, 90%); aspect-ratio:1/1; border-radius:50%;
+    overflow:hidden; position:relative; box-shadow: var(--shadow-1);
+  }
+  .portrait::before{
+    content:""; position:absolute; inset:-6px; border-radius:50%;
+    background: conic-gradient(from 160deg, var(--gold-1), var(--gold-2), var(--gold-3), var(--gold-2), var(--gold-1));
+    z-index:-1; filter:saturate(120%);
+  }
+  .portrait img{
+    width:100%; height:100%; object-fit:cover;
+    transform: translateZ(0) scale(1.02);
+  }
+
+  /* FOOTER logos */
+  .footer{
+    display:flex; align-items:center; justify-content:center; gap:18px;
+    flex-wrap:wrap; margin-top: var(--gap); opacity:.95;
+  }
+  .footer img{height:34px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+
+  /* RESPONSIVE */
+  @media (max-width: 880px){
+    .hero{grid-template-columns: 1fr; text-align:center}
+    .left{align-items:center}
+    .name-ribbon{align-self:center}
+  }
+
+  .badge-escudo {
+  width: 120px;
+  height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.badge-escudo iframe {
+  width: 100%;
+  height: 100%;
+}
+.iframe-corner {
+      position:fixed; right:10px; top:0px; z-index:900;
+      width:430px; height:430px; pointer-events:none;
+    }
+    .iframe-corner iframe{
+      width:100%;height:100%;border:none;background:transparent;pointer-events:none;
+    }
+
+
+    .logo-bicentenario {
+  height: 100px; /* mismo tamaño que los demás */
+  filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 8px #fff);
+  margin-right: 100px;
+}
+
+
+</style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <!-- Fila superior de marcas -->
+    <div class="top">
+      <div class="cluster">
+        <img src="./logos/impulso-docente.png" alt="Impulso Docente">
+        <img src="./logos/exelencia_academica.png" alt="Excellence Academic">
+      </div>
+      
+     
+      <div class="iframe-corner">
+        <iframe src="anima-danilo.html" allowtransparency="true"></iframe>
+      </div>
+ 
+      
+      <div class="logo-bicentenario">
+        <img src="./logos/liceobicentenario.png" 
+             alt="Liceos Bicentenario" 
+             class="logo-bicentenario">
+      </div>
+      
+    </div>
+
+    <!-- Hero principal -->
+    <section class="hero" aria-label="Reconocimiento Premio LED">
+      <!-- Textos -->
+      <div class="left">
+        <div class="kicker"><span class="dot"></span> Reconocimiento Oficial</div>
+        <h1 class="title">Ganador</h1>
+
+        <div class="subbrand">
+          <span class="premio">PREMIO</span>
+          <span class="led">LED</span>
+          <span class="anio">25’</span>
+          <span class="premio" style="opacity:.85">Líderes Educativos Directivos</span>
+        </div>
+
+        <div class="name-ribbon">Danilo Carrasco C.</div>
+        <div class="role">Director LB Kronos</div>
+
+        <div class="category">
+          <div class="tag">🏆 Categoría</div>
+          <div><strong>Innovación educativa y competencias para el SXXI</strong></div>
+        </div>
+      </div>
+
+      <!-- Foto -->
+      <div class="right">
+        <figure class="portrait">
+          <img src="./public/logosEmpresas/danilo.jpeg" alt="Retrato de Danilo Carrasco C., Director LB Kronos">
+        </figure>
+      </div>
+    </section>
+
+    <!-- Logos inferiores opcionales -->
+    <div class="footer">
+      <!-- Repite aliados si quieres -->
+      <!-- <img src="assets/impulso-docente.png" alt="Impulso Docente"> -->
+      <!-- <img src="assets/liceos-bicentenario.png" alt="Liceos Bicentenario"> -->
+    </div>
+  </div>
+</body>
+</html>
